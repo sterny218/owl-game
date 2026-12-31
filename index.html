@@ -129,6 +129,15 @@
     background:#2e7d5b;color:#eafff3}
   .game.locked{opacity:.55}
   .game.locked .tag{background:#3a4356;color:#c7cfdd}
+  .game .stars{color:#ffd76a;letter-spacing:.12em}
+  .game .diff{font-size:11px;font-weight:800;letter-spacing:.08em;padding:2px 8px;border-radius:999px;vertical-align:2px;margin-left:6px}
+  .diff.easy{background:#2e7d5b;color:#eafff3}.diff.med{background:#c9862a;color:#fff3d6}
+  .diff.hard{background:#b3352c;color:#ffe1dd}.diff.inf{background:#3d2b63;color:#e4dcff}
+  .lvlHead{font-size:12px;font-weight:900;letter-spacing:.14em;color:#9fd8e8;margin:14px 0 8px}
+  .sw{position:relative}
+  .sw.locked{opacity:.45;filter:grayscale(.7)}
+  .sw .lockIco{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;text-shadow:0 1px 4px #000}
+  #cosmeticNote{font-size:12.5px;color:#ffd76a;line-height:1.45;margin:10px 0 0;min-height:18px}
   .howto{font-size:13.5px;line-height:1.55;color:#e6d9ba}
   .howto b{color:#ffd76a}
   .howto li{margin-bottom:5px}
@@ -247,7 +256,8 @@
     </div>
     <p class="sub">You are the owl. In <b>Maze Chase</b>, the <b>Moth Owl</b> is hunting in the hallways — a blind owl-thing with a white face, black-hole eyes and wings dragging behind it. It cannot see you,
       but it hears <b>everything</b>. In <b>Feather Flight</b>, flap out into the open night sky and chase
-      golden feathers through the rings against the clock. No monster up there — just speed and height.</p>
+      golden feathers through the rings: <b>Moonlit Pines → Canyon → Storm Clouds → Endless ∞</b>,
+      harder every step. No monster up there — just speed, height and weather.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px">
       <button id="startBtnTop" style="padding:13px 26px;border:none;border-radius:999px;font-size:16px;font-weight:900;background:linear-gradient(180deg,#ffd76a,#c9a227);color:#241a04;box-shadow:0 6px 20px rgba(201,162,39,.4)">Enter the maze</button>
       <button id="startFlightTop" style="padding:13px 26px;border:none;border-radius:999px;font-size:16px;font-weight:900;background:linear-gradient(180deg,#9fd8e8,#3a7ca8);color:#06222e;box-shadow:0 6px 20px rgba(58,124,168,.4)">Feather Flight</button>
@@ -277,17 +287,27 @@
             <path d="M84 38 L116 38 L121 50 L79 50 Z" fill="#c9a227"/>
             <circle cx="100" cy="6" r="6" fill="#ffd76a"/>
           </g>
+          <g id="owlCrown" class="hidden">
+            <path d="M64 40 L60 12 L82 30 L100 6 L118 30 L140 12 L136 40 Z" fill="#e8b93d" stroke="#a8760e" stroke-width="3"/>
+            <circle cx="100" cy="34" r="6" fill="#b3352c"/><circle cx="76" cy="36" r="4.5" fill="#3a7ca8"/><circle cx="124" cy="36" r="4.5" fill="#2e7d5b"/>
+          </g>
+          <g id="owlHood" class="hidden">
+            <path d="M52 78 Q46 18 100 14 Q154 18 148 78 Q138 44 100 42 Q62 44 52 78 Z" fill="#4a5a6e"/>
+            <path d="M52 78 Q62 44 100 42 Q138 44 148 78 L140 82 Q132 54 100 52 Q68 54 60 82 Z" fill="#39485c"/>
+            <path d="M100 14 Q116 2 132 8 Q118 16 112 26 Z" fill="#5d7189"/>
+          </g>
           <path d="M78 204 l-6 10 M86 206 l0 10 M94 204 l6 10" stroke="#e8a33d" stroke-width="5" stroke-linecap="round"/>
           <path d="M106 204 l-6 10 M114 206 l0 10 M122 204 l6 10" stroke="#e8a33d" stroke-width="5" stroke-linecap="round"/>
         </svg>
         <div class="swatches" id="swatches"></div>
         <div class="toggleRow">
-          <button id="hatToggle" aria-pressed="false">Wizard hat</button>
+          <button id="hatToggle" aria-pressed="false">Hat: None</button>
           <button id="gloveToggle" aria-pressed="false">Gloves</button>
         </div>
         <p style="font-size:12.5px;color:#cdbf9f;line-height:1.45;margin:12px 0 0">
           First-person in the maze — you will see your own wings (and gloves) at the bottom of your view,
-          and your hat brim up top.</p>
+          and your hat brim up top. Finish Feather Flight levels to unlock new hats and wing colours.</p>
+        <p id="cosmeticNote"></p>
       </div>
       <div>
         <div class="card" style="margin-bottom:16px">
@@ -297,11 +317,11 @@
             <span class="d" style="display:block">Branching hallways, dead ends, one blind Moth Owl. Find the feather, draw on the door, get out.</span></span>
             <span class="tag">PLAY</span>
           </button>
-          <button class="game" id="gameFlight">
-            <span><span class="t">Feather Flight</span>
-            <span class="d" style="display:block">Open night sky. Flap to climb, spread your wings to glide, tuck to dive — chase 12 golden feathers through the rings. <span id="flightBest"></span></span></span>
-            <span class="tag">PLAY</span>
-          </button>
+          <div class="lvlHead">FEATHER FLIGHT — LEVELS, THEN ENDLESS</div>
+          <div id="flightLevels"></div>
+          <p style="font-size:12.5px;color:#cdbf9f;line-height:1.45;margin:2px 0 10px">
+            Finish a level to unlock the next. Beat <b>Storm Clouds</b> and <b>Endless Flight ∞</b> opens —
+            it gets faster, tighter and windier the further you go. Maze Chase levels are on hold for now.</p>
           <button class="game locked" disabled>
             <span><span class="t">Block Jump</span>
             <span class="d" style="display:block">Leap between blocks and wall-jump while something gives chase.</span></span>
@@ -311,7 +331,7 @@
         <div class="card howto">
           <h2>HOW TO PLAY</h2>
           <ul>
-            <li><b>Feather Flight (phone):</b> tap or hold <b>FLAP</b> (or Space) to climb and speed up. <b>Drag</b> to steer, left stick banks and climbs/dives, hold <b>Glide</b> to spread your wings and float, hold <b>Dive</b> to tuck and drop fast. Follow the gold arrow and beacon to the next feather — each one boosts your speed. Land in the trees and you restart from the perch.</li>
+            <li><b>Feather Flight (phone):</b> tap or hold <b>FLAP</b> (or Space) to climb and speed up. <b>Drag</b> to steer, left stick banks and climbs/dives, hold <b>Glide</b> to spread your wings and float, hold <b>Dive</b> to tuck and drop fast. Follow the gold arrow and beacon to the next feather — each one boosts your speed. Land in the trees and you restart from the perch. <b>Levels:</b> Moonlit Pines (Easy) → Canyon (Medium, tighter + faster) → Storm Clouds (Hard, rain and wind gusts) → <b>Endless ∞</b>, where speed, tightness and wind keep rising and 3 missed feathers ends the run.</li>
             <li><b>Maze Chase — Move</b> with the left stick, <b>drag</b> the right side to look. Desktop: WASD + mouse drag, Shift sprint, C crouch, E use, F flashlight.</li>
             <li><b>Noise is danger.</b> Walking is quiet and crouch-walking is nearly silent — but sprinting, shouting, and bumping walls spike the meter. <b>Hugging a wall will not save you</b> — if it heard you, it comes right to the wall and grabs you. Quiet behind a curtain is the hiding spot, not a wall.</li>
             <li><b>The Moth Owl is blind.</b> In its big white face, where eyes should be, are deep pitch-black holes — it only follows sound, so if you stay quiet it can pass right by you. Moths flutter around it; hear wings rustle and it is close. Your <b>flashlight</b> is safe — light means nothing to it. Use it in the dark halls.</li>
@@ -379,6 +399,7 @@
     <h1 id="endTitle">You escaped</h1>
     <div id="endStats"></div>
     <button class="bigBtn" id="replayBtn">Play again</button>
+    <button class="bigBtn hidden" id="nextBtn" style="background:linear-gradient(180deg,#9fd8e8,#3a7ca8);color:#06222e">Next level</button>
     <button class="vrEnterBtn ghostBtn">Enter VR</button>
     <button class="ghostBtn" id="hubBtn">Back to hub</button>
   </div>
@@ -2318,6 +2339,93 @@ var FLIGHT_COURSE=[
   {x:-16,y:24,z:-286},{x:-8,y:30,z:-314},{x:4,y:27,z:-342}];
 var FLIGHT_FINISH={x:6,y:24,z:-374};
 var FLIGHT_PERCH={x:0,y:18,z:0};
+/* ---- Feather Flight progression: 3 levels, then Endless ----
+   Harder every step: tighter rings (collectR + ringScale), bigger
+   height swings, faster cruise. Endless unlocks only after Storm
+   Clouds, then keeps ramping the further you fly. Maze Chase is
+   deliberately untouched (single level, on hold). */
+function coursePts(arr){return arr.map(function(a){
+  return{x:a[0],y:a[1],z:a[2]}})}
+var FLIGHT_LEVELS={
+ 1:{name:"Moonlit Pines",diff:"Easy",diffCls:"easy",theme:"pines",
+    course:FLIGHT_COURSE,finish:FLIGHT_FINISH,collectR:4.7,
+    ringScale:1,cruise:11.5,maxSpeed:26,par:55,wind:0,
+    desc:"Open night sky over the pines. Flap to climb, glide to float, dive to drop — 12 golden feathers."},
+ 2:{name:"Canyon",diff:"Medium",diffCls:"med",theme:"canyon",
+    course:coursePts([[0,20,-32],[-14,26,-59],[-26,18,-86],
+      [-12,32,-113],[8,38,-140],[24,28,-167],[28,17,-194],
+      [12,24,-221],[-8,34,-248],[-24,26,-275],[-18,16,-302],
+      [0,28,-329],[16,36,-356],[6,26,-383]]),
+    finish:{x:0,y:24,z:-414},collectR:4.0,ringScale:0.84,
+    cruise:13,maxSpeed:28.5,par:68,wind:0,
+    desc:"Sunset canyon, rock walls and arches. Tighter rings, bigger climbs and drops, faster air. 14 feathers."},
+ 3:{name:"Storm Clouds",diff:"Hard",diffCls:"hard",theme:"storm",
+    course:coursePts([[0,21,-30],[-16,30,-55],[-30,19,-80],
+      [-14,38,-105],[10,44,-130],[28,32,-155],[30,18,-180],
+      [12,28,-205],[-12,40,-230],[-28,30,-255],[-20,17,-280],
+      [2,34,-305],[22,42,-330],[26,24,-355],[8,32,-380],
+      [-6,26,-405]]),
+    finish:{x:0,y:26,z:-436},collectR:3.55,ringScale:0.74,
+    cruise:14.5,maxSpeed:31,par:78,wind:3.4,
+    desc:"Rain, lightning and wind gusts shoving you sideways. Tightest rings, fastest flight. 16 feathers."}
+};
+var owlProgress={flight:{1:{best:0,stars:0,feathers:0},
+    2:{best:0,stars:0,feathers:0},3:{best:0,stars:0,feathers:0}},
+  endless:{bestScore:0,bestFeathers:0,bestDist:0},
+  owl:{color:0,hatType:"none",gloves:false}};
+try{
+  var _saved=JSON.parse(localStorage.getItem("owlGameProgressV1")||"null");
+  if(_saved){
+    [1,2,3].forEach(function(n){
+      if(_saved.flight&&_saved.flight[n])
+        owlProgress.flight[n]=_saved.flight[n]});
+    if(_saved.endless)owlProgress.endless=_saved.endless;
+    if(_saved.owl)owlProgress.owl=_saved.owl;
+  }
+  /* migrate the old single-course best time into Level 1 */
+  var _legacy=parseFloat(localStorage.getItem("owlFeatherFlightBest"))||0;
+  if(_legacy>0&&!(owlProgress.flight[1].best>0)){
+    owlProgress.flight[1].best=_legacy;
+    owlProgress.flight[1].stars=Math.max(1,owlProgress.flight[1].stars||0);
+  }
+}catch(e){}
+function saveProgress(){
+  try{localStorage.setItem("owlGameProgressV1",
+    JSON.stringify(owlProgress))}catch(e){}
+}
+function flightUnlocked(n){
+  return n<=1||owlProgress.flight[n-1].best>0}
+function endlessUnlocked(){return owlProgress.flight[3].best>0}
+function flightStarsFor(n,feathers,time){
+  var total=FLIGHT_LEVELS[n].course.length,stars=1;
+  if(feathers>=Math.ceil(total*0.75))stars=2;
+  if(feathers>=total||(feathers>=total-1&&time<=FLIGHT_LEVELS[n].par))
+    stars=3;
+  return stars;
+}
+function starsText(n){
+  var st=owlProgress.flight[n].stars||0,out="";
+  for(var i=0;i<3;i++)out+=i<st?"★":"☆";
+  return out;
+}
+/* cosmetics earned by finishing flight levels */
+function cosmeticUnlocked(id){
+  if(id==="crown")return owlProgress.flight[1].best>0;
+  if(id==="golden")return owlProgress.flight[2].best>0;
+  if(id==="hood"||id==="storm")return owlProgress.flight[3].best>0;
+  return true;
+}
+function cosmeticReq(id){
+  return id==="crown"?"Finish Moonlit Pines to unlock the Crown":
+    id==="golden"?"Finish Canyon to unlock Golden wings":
+    id==="hood"?"Finish Storm Clouds to unlock the Storm Hood":
+    id==="storm"?"Finish Storm Clouds to unlock Storm Grey":
+    "";
+}
+var flightLevel=1,flightEndless=false;
+var flightTargets=[],flightFinishPt=FLIGHT_FINISH,flightCollectR=4.7;
+var flightScore=0,flightDist=0,flightWindX=0,flightGustCd=0;
+var flightLightningT=6,flightFlash=0;
 var flightState={x:0,y:18,z:0,yaw:0,vy:0,speed:0,bank:0,boost:0,
   launched:false,flapAnim:0};
 var flightGroup=new THREE.Group();
@@ -2330,6 +2438,13 @@ var flightSky=null,flightStarMats=[],flightClouds=[],flightMist=null;
 var flightFireflies=null,flightSparkles=null;
 var flightDecor1=null,flightDecor2=null;
 var flightSceneBuilt=false;
+/* theme refs + level extras (canyon / storm / dynamic rings) */
+var flightSkyDome=null,flightMoonGroup=null,flightMoonMat=null;
+var flightGroundMat=null,flightTreeMat=null,flightBeads=null;
+var flightSparklePts=null,flightExtrasBuilt=false;
+var flightCanyon=null,flightRain=null,flightRainPos=null;
+var flightDynRings=[],flightFinishPillars=null;
+var flightSkyTex={pines:null,canyon:null,storm:null};
 function buildFlightScene(){
   if(flightSceneBuilt)return;flightSceneBuilt=true;
   var frng=mulberry32(20261231);
@@ -2390,6 +2505,7 @@ function buildFlightScene(){
      in flightSky, which follows the player so they read as
      infinitely far. All fog-free, depth-write off. */
   flightSky=new THREE.Group();flightGroup.add(flightSky);
+  flightMoonGroup=new THREE.Group();flightSky.add(flightMoonGroup);
   var skyTex=(function(){
     var cv=document.createElement("canvas");cv.width=1024;cv.height=512;
     var c=cv.getContext("2d");
@@ -2427,7 +2543,7 @@ function buildFlightScene(){
     new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,
       fog:false,depthWrite:false}));
   skyDome.position.y=8;skyDome.renderOrder=-2;skyDome.frustumCulled=false;
-  flightSky.add(skyDome);
+  flightSky.add(skyDome);flightSkyDome=skyDome;
   /* three star layers, vertex-coloured, opacity-twinkle */
   function starLayer(n,size,opacity,band){
     var pos=new Float32Array(n*3),col=new Float32Array(n*3);
@@ -2453,8 +2569,8 @@ function buildFlightScene(){
     var pts=new THREE.Points(geo,mat);
     pts.frustumCulled=false;pts.renderOrder=-1;
     flightSky.add(pts);
-    flightStarMats.push({mat:mat,base:opacity,phase:frng()*9,
-      speed:0.7+frng()*1.1});
+    flightStarMats.push({mat:mat,base:opacity,base0:opacity,
+      phase:frng()*9,speed:0.7+frng()*1.1});
   }
   starLayer(950,1.75,0.95,false);
   starLayer(300,3.0,1.0,false);
@@ -2495,14 +2611,15 @@ function buildFlightScene(){
   })();
   var moon=new THREE.Mesh(new THREE.CircleGeometry(34,40),
     new THREE.MeshBasicMaterial({map:moonTex,fog:false}));
-  moon.position.set(-165,172,-385);flightSky.add(moon);
+  moon.position.set(-165,172,-385);flightMoonGroup.add(moon);
+  flightMoonMat=moon.material;
   [[215,0.34],[118,0.5]].forEach(function(h){
     var halo=new THREE.Sprite(new THREE.SpriteMaterial({
       map:softDot("rgba(245,240,214,.9)","rgba(210,220,245,.35)"),
       transparent:true,opacity:h[1],blending:THREE.AdditiveBlending,
       depthWrite:false,fog:false}));
     halo.scale.set(h[0],h[0],1);halo.position.copy(moon.position);
-    flightSky.add(halo);
+    flightMoonGroup.add(halo);
   });
 
   /* soft cloud decks: merged horizontal puff planes, slow drift */
@@ -2547,7 +2664,7 @@ function buildFlightScene(){
       depthWrite:false,side:THREE.DoubleSide,fog:false}));
     mesh.renderOrder=2;mesh.frustumCulled=false;
     parent.add(mesh);
-    flightClouds.push({mesh:mesh,tex:tex,baseX:0,
+    flightClouds.push({mesh:mesh,tex:tex,baseX:0,baseColor:color,
       drift:0.004+frng()*0.005,phase:frng()*9});
     return mesh;
   }
@@ -2623,7 +2740,7 @@ function buildFlightScene(){
     new THREE.MeshLambertMaterial({map:groundTex,
       emissive:0x0c1e14,emissiveIntensity:0.65}));
   fGround.rotation.x=-Math.PI/2;fGround.position.set(0,0,-175);
-  flightGroup.add(fGround);
+  flightGroup.add(fGround);flightGroundMat=fGround.material;
 
   /* winding river catching the moonlight, east of the course */
   function riverX(z){return 40+Math.sin(z*0.012)*17+Math.sin(z*0.031)*6}
@@ -2736,6 +2853,7 @@ function buildFlightScene(){
      into vertex colours + per-instance tint variation. */
   var treeMat=new THREE.MeshLambertMaterial({vertexColors:true,
     flatShading:true,emissive:0x0d2016,emissiveIntensity:0.55});
+  flightTreeMat=treeMat;
   var pineGeo=mergeParts([
     {geo:new THREE.CylinderGeometry(0.22,0.4,2.6,6),y:1.3,color:0x4a3524},
     {geo:new THREE.ConeGeometry(2.55,4.6,7),y:4.2,color:0x1d4530},
@@ -2877,7 +2995,7 @@ function buildFlightScene(){
     flightMist.renderOrder=3;flightMist.frustumCulled=false;
     flightDecor1.add(flightMist);
     flightClouds.push({mesh:flightMist,tex:tex,baseX:0,
-      drift:0.0022,phase:4.2});
+      baseColor:0xb8cfe0,drift:0.0022,phase:4.2});
   })();
 
   /* ================= THE PERCH ================= */
@@ -3026,7 +3144,7 @@ function buildFlightScene(){
     flightRings.push({x:pt.x,y:pt.y,z:pt.z,ring:ring,mat:mat,
       feather:feather,glow:glow,state:"waiting"});
   });
-  instanced(new THREE.SphereGeometry(0.17,8,6),
+  flightBeads=instanced(new THREE.SphereGeometry(0.17,8,6),
     new THREE.MeshBasicMaterial({color:0xffd76a}),beadSpots,flightGroup);
   /* beacon pillar on the next feather: soft gradient core + halo */
   var beaconAlpha=(function(){
@@ -3127,6 +3245,7 @@ function buildFlightScene(){
     pts.frustumCulled=false;pts.renderOrder=3;
     flightDecor2.add(pts);
     flightSparkles={points:pts,data:sparkleData};
+    flightSparklePts=pts;
   })();
 }
 /* built on idle after load (or synchronously on first flight
@@ -3176,7 +3295,7 @@ function animateFlightScene(t,dt){
     }
     flightSparkles.points.geometry.attributes.position.needsUpdate=true;
   }
-  for(var gi=0;gi<flightRings.length;gi++){
+  for(var gi=0;flightLevel===1&&!flightEndless&&gi<flightRings.length;gi++){
     var r=flightRings[gi];
     if(r.state!=="waiting"||!r.glow)continue;
     var next=gi===flightNext;
@@ -3193,8 +3312,8 @@ function animateFlightScene(t,dt){
     flightFinishRing.userData.feather.rotation.y=t*1.5;
   }
   /* pooled glow light = warm feather light in flight */
-  var target=flightNext<FLIGHT_COURSE.length?
-    FLIGHT_COURSE[flightNext]:FLIGHT_FINISH;
+  var target=flightNext<flightTargets.length?
+    flightTargets[flightNext]:flightFinishPt;
   var dist=Math.hypot(F.x-target.x,F.y-target.y,F.z-target.z);
   glowLight.position.set(target.x,target.y,target.z);
   glowLight.color.set(0xffc94d);
@@ -3202,6 +3321,294 @@ function animateFlightScene(t,dt){
   glowLight.intensity=clamp(20-dist*0.16,5,19);
 }
 
+
+
+/* ================================================================
+   FLIGHT LEVELS EXTRAS — Canyon + Storm dressing, dynamic ring
+   pool for L2/L3/Endless (L1 keeps its original static rings),
+   per-level sky/fog/light theming. All instanced or single-draw,
+   no new dynamic lights: VR budget unchanged, decor still sheds
+   at adaptive quality steps.
+   ================================================================ */
+function flightSkyTexture(theme){
+  var cv=document.createElement("canvas");cv.width=1024;cv.height=512;
+  var c=cv.getContext("2d"),g=c.createLinearGradient(0,0,0,512),i,x,y,r,rg;
+  if(theme==="canyon"){
+    g.addColorStop(0,"#1c1430");g.addColorStop(0.34,"#3d2040");
+    g.addColorStop(0.58,"#7a3548");g.addColorStop(0.76,"#c65f3a");
+    g.addColorStop(0.88,"#eda04e");g.addColorStop(0.95,"#f7c46a");
+    g.addColorStop(1,"#4a2a20");
+    c.fillStyle=g;c.fillRect(0,0,1024,512);
+    /* low sun glow on the horizon */
+    rg=c.createRadialGradient(512,452,10,512,452,330);
+    rg.addColorStop(0,"rgba(255,230,170,.95)");
+    rg.addColorStop(0.25,"rgba(255,180,90,.55)");
+    rg.addColorStop(1,"rgba(255,140,60,0)");
+    c.fillStyle=rg;c.fillRect(0,120,1024,392);
+    c.fillStyle="#fff3d0";c.beginPath();c.arc(512,452,34,0,7);c.fill();
+    /* thin sunset cloud bands */
+    for(i=0;i<22;i++){
+      y=120+Math.random()*260;x=Math.random()*1024;
+      c.fillStyle="rgba(60,26,44,"+(0.12+Math.random()*0.2)+")";
+      c.beginPath();c.ellipse(x,y,120+Math.random()*220,7+Math.random()*10,0,0,7);c.fill();
+    }
+    for(i=0;i<160;i++){ /* first stars up top */
+      c.fillStyle="rgba(255,240,220,"+(0.2+Math.random()*0.55)+")";
+      c.fillRect(Math.random()*1024,Math.random()*150,1.5,1.5);
+    }
+  }else{ /* storm */
+    g.addColorStop(0,"#05070d");g.addColorStop(0.34,"#0d1420");
+    g.addColorStop(0.58,"#182434");g.addColorStop(0.76,"#24344a");
+    g.addColorStop(0.9,"#31465e");g.addColorStop(1,"#10161f");
+    c.fillStyle=g;c.fillRect(0,0,1024,512);
+    /* heavy cloud masses, faintly lit from inside */
+    for(i=0;i<70;i++){
+      x=Math.random()*1024;y=Math.random()*330;r=60+Math.random()*180;
+      rg=c.createRadialGradient(x,y,0,x,y,r);
+      var tone=i%4===0?"rgba(120,140,175,":"rgba(16,24,38,";
+      rg.addColorStop(0,tone+(0.16+Math.random()*0.2)+")");
+      rg.addColorStop(1,tone+"0)");
+      c.fillStyle=rg;c.fillRect(x-r,y-r,r*2,r*2);
+    }
+    /* bruised horizon band where lightning lives */
+    rg=c.createLinearGradient(0,360,0,512);
+    rg.addColorStop(0,"rgba(90,110,150,0)");
+    rg.addColorStop(1,"rgba(90,110,150,.28)");
+    c.fillStyle=rg;c.fillRect(0,360,1024,152);
+  }
+  var t=new THREE.CanvasTexture(cv);
+  t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+function buildFlightExtras(){
+  if(flightExtrasBuilt)return;flightExtrasBuilt=true;
+  var erng=mulberry32(20270101),dummy=new THREE.Object3D();
+  if(flightSkyDome)flightSkyTex.pines=flightSkyDome.material.map;
+  flightSkyTex.canyon=flightSkyTexture("canyon");
+  flightSkyTex.storm=flightSkyTexture("storm");
+
+  /* ---- Canyon: instanced sandstone walls, mesas, arches, cacti ---- */
+  flightCanyon=new THREE.Group();flightCanyon.visible=false;
+  flightGroup.add(flightCanyon);
+  function canyonCenterX(z){return 13*Math.sin(z*0.011)+6*Math.sin(z*0.027)}
+  var wallSpots=[];
+  for(var wz=26;wz>-470;wz-=13){
+    [-1,1].forEach(function(side){
+      var h=20+erng()*27;
+      wallSpots.push({x:canyonCenterX(wz)+side*(31+erng()*24),
+        z:wz+(erng()-0.5)*8,sx:17+erng()*18,sy:h,sz:15+erng()*15,
+        ry:(erng()-0.5)*0.7,
+        tint:[0xb86a42,0xc97c4c,0xa85a38,0xd18a55,0x9a5136][
+          Math.floor(erng()*5)]});
+      if(erng()<0.55) /* second, taller rank behind */
+        wallSpots.push({x:canyonCenterX(wz)+side*(58+erng()*30),
+          z:wz+(erng()-0.5)*14,sx:24+erng()*26,sy:34+erng()*30,
+          sz:22+erng()*20,ry:(erng()-0.5)*0.9,
+          tint:[0x9a5a3e,0xaa6845,0x8a4f36][Math.floor(erng()*3)]});
+    });
+  }
+  var wallGeo=new THREE.BoxGeometry(1,1,1);wallGeo.translate(0,0.5,0);
+  var walls=new THREE.InstancedMesh(wallGeo,
+    new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true,
+      emissive:0x2a1408,emissiveIntensity:0.55}),wallSpots.length);
+  wallSpots.forEach(function(w,i){
+    dummy.position.set(w.x,-2,w.z);dummy.rotation.set(0,w.ry,0);
+    dummy.scale.set(w.sx,w.sy,w.sz);dummy.updateMatrix();
+    walls.setMatrixAt(i,dummy.matrix);
+    walls.setColorAt(i,new THREE.Color(w.tint));
+  });
+  if(walls.instanceColor)walls.instanceColor.needsUpdate=true;
+  flightCanyon.add(walls);
+  /* natural arches spanning the course */
+  var archGeo=new THREE.TorusGeometry(17,2.3,7,18,Math.PI);
+  var archSpots=[-72,-152,-232,-312,-392].map(function(z){
+    return{x:canyonCenterX(z),z:z,ry:(erng()-0.5)*0.24,
+      s:0.95+erng()*0.25};
+  });
+  var arches=new THREE.InstancedMesh(archGeo,
+    new THREE.MeshLambertMaterial({color:0xc0764a,flatShading:true,
+      emissive:0x2a1408,emissiveIntensity:0.55}),archSpots.length);
+  archSpots.forEach(function(a,i){
+    dummy.position.set(a.x,1.5,a.z);dummy.rotation.set(0,a.ry,0);
+    dummy.scale.set(a.s,a.s*1.18,a.s);dummy.updateMatrix();
+    arches.setMatrixAt(i,dummy.matrix);
+  });
+  flightCanyon.add(arches);
+  /* cacti + warm rocks on the canyon floor */
+  var cactusGeo=new THREE.CylinderGeometry(0.32,0.42,3.4,7);
+  cactusGeo.translate(0,1.7,0);
+  var cactusSpots=[];
+  for(var ci=0;ci<90;ci++){
+    var cz=20-erng()*470;
+    cactusSpots.push({x:canyonCenterX(cz)+(erng()<0.5?-1:1)*(13+erng()*20),
+      z:cz,s:0.7+erng()*1.1,ry:erng()*6.28});
+  }
+  var cacti=new THREE.InstancedMesh(cactusGeo,
+    new THREE.MeshLambertMaterial({color:0x3d6b45,flatShading:true,
+      emissive:0x0d2412,emissiveIntensity:0.5}),cactusSpots.length);
+  cactusSpots.forEach(function(w,i){
+    dummy.position.set(w.x,0,w.z);dummy.rotation.set(0,w.ry,0);
+    dummy.scale.setScalar(w.s);dummy.updateMatrix();
+    cacti.setMatrixAt(i,dummy.matrix);
+  });
+  flightCanyon.add(cacti);
+  dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);
+
+  /* ---- Storm rain: one LineSegments cloud riding with the owl ---- */
+  var rainN=340;
+  flightRainPos=new Float32Array(rainN*6);
+  for(var ri=0;ri<rainN;ri++){
+    var rx=(erng()-0.5)*76,ry2=erng()*46,rz=(erng()-0.5)*76;
+    flightRainPos[ri*6]=rx;flightRainPos[ri*6+1]=ry2;
+    flightRainPos[ri*6+2]=rz;
+    flightRainPos[ri*6+3]=rx+0.35;flightRainPos[ri*6+4]=ry2-1.5;
+    flightRainPos[ri*6+5]=rz;
+  }
+  var rainGeo=new THREE.BufferGeometry();
+  rainGeo.setAttribute("position",
+    new THREE.BufferAttribute(flightRainPos,3));
+  flightRain=new THREE.LineSegments(rainGeo,
+    new THREE.LineBasicMaterial({color:0xbcd2e8,transparent:true,
+      opacity:0.42}));
+  flightRain.frustumCulled=false;flightRain.visible=false;
+  flightRain.renderOrder=4;
+  flightGroup.add(flightRain);
+
+  /* ---- dynamic ring pool (L2 / L3 / Endless) ---- */
+  var ringGeoA=new THREE.TorusGeometry(4.2,0.18,10,40);
+  var ringGeoB=new THREE.TorusGeometry(3.8,0.07,8,40);
+  for(var pi=0;pi<18;pi++){
+    var grp=new THREE.Group();
+    var mat=new THREE.MeshLambertMaterial({color:0xd8a84e,
+      emissive:0x8a5a10,emissiveIntensity:0.95,
+      transparent:true,opacity:0.96});
+    grp.add(new THREE.Mesh(ringGeoA,mat));
+    grp.add(new THREE.Mesh(ringGeoB,mat));
+    var feather=makeFeather(0xffd76a,0xa8760e,2.05);
+    feather.position.y=-1.5;grp.add(feather);
+    grp.visible=false;flightGroup.add(grp);
+    flightDynRings.push({group:grp,mat:mat,feather:feather,
+      target:-1});
+  }
+  /* stone pillars under the L2/L3 finish arch */
+  flightFinishPillars=new THREE.Group();
+  [-9.5,9.5].forEach(function(off){
+    var pillar=new THREE.Mesh(
+      new THREE.CylinderGeometry(1.5,2.6,26,7),
+      new THREE.MeshLambertMaterial({color:0x8a7a68,flatShading:true,
+        emissive:0x1a140e,emissiveIntensity:0.5}));
+    pillar.position.set(off,11,0);flightFinishPillars.add(pillar);
+  });
+  flightFinishPillars.visible=false;
+  flightGroup.add(flightFinishPillars);
+}
+/* show the window of dynamic rings around the next target;
+   farther rings stay hidden (draw calls), beacon guides you */
+function syncDynRings(){
+  if(!flightExtrasBuilt)return;
+  var scale=flightEndless?
+    clamp(0.92-flightDist/5200,0.66,0.92):
+    FLIGHT_LEVELS[flightLevel].ringScale;
+  flightDynRings.forEach(function(r,slot){
+    var idx=flightEndless?flightNext+slot:slot;
+    var t=flightTargets[idx];
+    var show=!!t&&gameMode==="flight"&&
+      !(flightLevel===1&&!flightEndless)&&
+      idx>=flightNext-1&&idx<=flightNext+7;
+    r.group.visible=show;r.target=show?idx:-1;
+    if(!show)return;
+    r.group.position.set(t.x,t.y,t.z);
+    r.group.scale.setScalar(scale);
+    var nxt=flightTargets[idx+1]||flightFinishPt;
+    r.group.lookAt(nxt.x,nxt.y,nxt.z);
+    if(t.state==="got"){
+      r.mat.color.set(0x7fe0b2);r.mat.emissive.set(0x2e7d5b);
+      r.mat.opacity=0.35;r.feather.visible=false;
+    }else if(t.state==="missed"){
+      r.mat.color.set(0x5a6474);r.mat.emissive.set(0x1a2028);
+      r.mat.opacity=0.4;r.feather.visible=false;
+    }else{
+      r.feather.visible=true;r.mat.opacity=0.96;
+      if(idx===flightNext){
+        r.mat.color.set(0xffe9a8);r.mat.emissive.set(0xc98a12);
+        r.mat.emissiveIntensity=2.2;
+      }else{
+        r.mat.color.set(0xd8a84e);r.mat.emissive.set(0x8a5a10);
+        r.mat.emissiveIntensity=0.95;
+      }
+    }
+  });
+}
+/* per-level sky / fog / light / ground theme (flight only) */
+function applyFlightTheme(){
+  if(!flightExtrasBuilt)return;
+  var theme=flightEndless?"pines":FLIGHT_LEVELS[flightLevel].theme;
+  var isL1=flightLevel===1&&!flightEndless;
+  if(flightSkyDome&&flightSkyTex[theme]){
+    flightSkyDome.material.map=flightSkyTex[theme];
+    flightSkyDome.material.color.set(0xffffff);
+    flightSkyDome.material.needsUpdate=true;
+  }
+  if(flightMoonGroup)flightMoonGroup.visible=theme!=="storm";
+  if(flightMoonMat)flightMoonMat.color.set(
+    theme==="canyon"?0xffd9b0:0xffffff);
+  flightStarMats.forEach(function(sm){
+    sm.base=theme==="storm"?0:(theme==="canyon"?0.22:sm.base0||sm.base);
+    if(theme==="pines"&&sm.base0)sm.base=sm.base0;
+  });
+  if(flightCanyon)flightCanyon.visible=theme==="canyon";
+  if(flightRain)flightRain.visible=theme==="storm";
+  if(flightGroundMat)flightGroundMat.color.set(
+    theme==="canyon"?0xe09a62:(theme==="storm"?0x5a6a7a:0xffffff));
+  if(flightTreeMat){
+    flightTreeMat.color.set(theme==="canyon"?0xc98a5e:
+      (theme==="storm"?0x4a5a66:0xffffff));
+    flightTreeMat.emissive.set(theme==="canyon"?0x2a1608:
+      (theme==="storm"?0x0a1218:0x0d2016));
+  }
+  flightClouds.forEach(function(cl){
+    if(cl.mesh.material&&cl.mesh.material.color)
+      cl.mesh.material.color.set(theme==="storm"?0x54627a:
+        (theme==="canyon"?0xd8a0a0:(cl.baseColor||0xffffff)));
+  });
+  /* L1 static rings/beads/sparkles only in Moonlit Pines */
+  flightRings.forEach(function(r){
+    r.ring.visible=isL1;r.feather.visible=isL1&&r.state==="waiting";
+  });
+  if(flightBeads)flightBeads.visible=isL1;
+  if(flightSparklePts)flightSparklePts.visible=isL1;
+  /* finish arch follows the level; hidden in Endless */
+  if(flightFinishRing){
+    flightFinishRing.visible=!flightEndless;
+    flightFinishRing.position.set(flightFinishPt.x,
+      flightFinishPt.y,flightFinishPt.z);
+    var ff=flightFinishRing.userData.feather;
+    if(ff){ff.visible=!flightEndless;
+      ff.position.set(flightFinishPt.x,flightFinishPt.y-2.2,
+        flightFinishPt.z);}
+  }
+  if(flightFinishPillars){
+    flightFinishPillars.visible=!flightEndless&&!isL1;
+    flightFinishPillars.position.set(flightFinishPt.x,0,
+      flightFinishPt.z);
+  }
+  if(theme==="canyon"){
+    scene.background.set(0x6b3a3a);scene.fog.color.set(0x8a4a3a);
+    scene.fog.density=0.0021;
+    ambientLight.color.set(0xffc490);ambientLight.intensity=1.05;
+    playerLight.color.set(0xffd9a8);
+  }else if(theme==="storm"){
+    scene.background.set(0x1a2230);scene.fog.color.set(0x24344a);
+    scene.fog.density=0.0042;
+    ambientLight.color.set(0x7a8aa8);ambientLight.intensity=0.82;
+    playerLight.color.set(0xaec4e0);
+  }else{
+    scene.background.set(0x173a56);scene.fog.color.set(0x173a56);
+    scene.fog.density=0.0027;
+    ambientLight.color.set(0x86a8cc);ambientLight.intensity=0.95;
+    playerLight.color.set(0xbfd4ff);
+  }
+  syncDynRings();
+}
 
 /* ---------------- The Moth Owl ----------------
    The Maze Chase hunter, look B (standing hunter): a tall gaunt
@@ -4162,9 +4569,32 @@ var owlColors=[
   {name:"Midnight",body:"#33415e",dark:"#232f47",belly:"#aebdd6"},
   {name:"Ember",body:"#b85a2e",dark:"#8f421f",belly:"#f2d3ac"},
   {name:"Moss",body:"#5a7a4d",dark:"#425c38",belly:"#d8e2bc"},
-  {name:"Plum",body:"#6e4a7a",dark:"#52365e",belly:"#dcc8e8"}
+  {name:"Plum",body:"#6e4a7a",dark:"#52365e",belly:"#dcc8e8"},
+  {name:"Golden",body:"#d8a84e",dark:"#a8760e",belly:"#fff3d6",
+   unlock:"golden"},
+  {name:"Storm Grey",body:"#6e7c8c",dark:"#4a5a6e",belly:"#d4dde8",
+   unlock:"storm"}
 ];
-var owlChoice={color:0,hat:false,gloves:false};
+var owlChoice={color:0,hat:false,hatType:"none",gloves:false};
+var HAT_TYPES=[
+  {id:"none",name:"None"},
+  {id:"wizard",name:"Wizard hat"},
+  {id:"crown",name:"Crown",unlock:"crown"},
+  {id:"hood",name:"Storm Hood",unlock:"hood"}];
+/* restore saved owl (colour / hat / gloves) */
+(function(){
+  var saved=owlProgress.owl||{};
+  if(typeof saved.color==="number"&&owlColors[saved.color]&&
+     (!owlColors[saved.color].unlock||
+      cosmeticUnlocked(owlColors[saved.color].unlock)))
+    owlChoice.color=saved.color;
+  if(saved.hatType&&HAT_TYPES.some(function(h){
+       return h.id===saved.hatType&&
+         (!h.unlock||cosmeticUnlocked(h.unlock))}))
+    owlChoice.hatType=saved.hatType;
+  owlChoice.hat=owlChoice.hatType!=="none";
+  owlChoice.gloves=!!saved.gloves;
+})();
 /* flat materials: camera-attached wings would blow out under the player light */
 var wingMat=new THREE.MeshBasicMaterial({color:0x7a5a3a,side:THREE.DoubleSide,fog:false});
 var wingDarkMat=new THREE.MeshBasicMaterial({color:0x5d4229,side:THREE.DoubleSide,fog:false});
@@ -4268,6 +4698,26 @@ var hatBrim=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.045,8,32,Math.PI),
   new THREE.MeshLambertMaterial({color:0x2c1f4a}));
 hatBrim.position.set(0,0.34,-0.5);hatBrim.rotation.set(1.25,0,0);
 hatBrim.visible=false;camera.add(hatBrim);
+var crownMesh=new THREE.Group();
+(function(){
+  var gold=new THREE.MeshBasicMaterial({color:0xe8b93d,fog:false});
+  var band=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.05,8,24),gold);
+  band.rotation.x=Math.PI/2-0.35;crownMesh.add(band);
+  for(var i=0;i<6;i++){
+    var a=i/6*Math.PI*2;
+    var spike=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.24,6),gold);
+    spike.position.set(Math.cos(a)*0.34,0.14,Math.sin(a)*0.34-0.1);
+    spike.rotation.x=-0.35;crownMesh.add(spike);
+  }
+  crownMesh.position.set(0,0.42,-0.42);
+  crownMesh.visible=false;camera.add(crownMesh);
+})();
+var hoodMesh=new THREE.Mesh(
+  new THREE.ConeGeometry(0.46,0.72,18,1,true),
+  new THREE.MeshBasicMaterial({color:0x4a5a6e,side:THREE.DoubleSide,
+    fog:false}));
+hoodMesh.position.set(0,0.52,-0.34);hoodMesh.rotation.x=0.62;
+hoodMesh.visible=false;camera.add(hoodMesh);
 /* carried feather in view */
 var carriedFeather=makeFeather(0xffd76a,0xa8760e,0.34);
 carriedFeather.position.set(0.14,-0.44,-0.66);
@@ -4599,7 +5049,7 @@ var flightFlapHeld=false,flightGlideHeld=false,flightDiveHeld=false;
 var flightFlapImpulse=0,flightFlapTimer=0,flightFlapCd=0,flightHudT=0;
 var flightBoundsT=0,flightPitchVis=0;
 var vrFlightInput={flap:0,steer:0,pitch:0,glide:0,tuck:0};
-try{flightBest=parseFloat(localStorage.getItem("owlFeatherFlightBest"))||0}catch(e){}
+flightBest=owlProgress.flight[1].best||0;
 var vrActive=false,vrSmoothTurn=false,vrVignetteOn=true,vrSprintHeld=false;
 var vrMoveMode=0; /* 0 Gorilla (default) | 1 arm swing | 2 thumbstick */
 var vrMoveNames=["Gorilla","Arm swing","Thumbstick"];
@@ -4735,6 +5185,7 @@ function endGame(won){
     "Peak noise <b>"+Math.round(peakNoise*100)+"%</b> &nbsp;·&nbsp; Time heard <b>"+fmtTime(heardTime)+"</b>"+
     (bonusCount===3?"<br><b>Perfect run — every feather, and out.</b>":"");
   $("replayBtn").textContent="Play again";
+  $("nextBtn").classList.add("hidden");
   vrHideDrawPanel();vrRefreshMenu();
   setTimeout(function(){$("endOverlay").classList.remove("hidden")},500);
 }
@@ -4772,6 +5223,7 @@ function finishCaught(){
     "Time <b>"+fmtTime(elapsed)+"</b> &nbsp;·&nbsp; Bonus feathers <b>"+bonusCount+"/3</b><br>"+
     "Peak noise <b>"+Math.round(peakNoise*100)+"%</b> &nbsp;·&nbsp; Time heard <b>"+fmtTime(heardTime)+"</b>";
   $("replayBtn").textContent="Try again — quieter";
+  $("nextBtn").classList.add("hidden");
   $("endOverlay").classList.remove("hidden");
 }
 var _jumpFwd=new THREE.Vector3(),_jumpHead=new THREE.Vector3(),
@@ -4916,6 +5368,8 @@ function goHub(){
   if(bloomPass)bloomPass.strength=BLOOM_BASE;
   if(!vrActive&&camera.fov!==72){camera.fov=72;camera.updateProjectionMatrix()}
   $("hub").classList.remove("hidden");
+  $("nextBtn").classList.add("hidden");
+  refreshHubLevels();
   vrSetDanger(0);vrRefreshMenu();
 }
 
@@ -4940,9 +5394,10 @@ function applyModeScene(){
   if(flight){carriedFeather.visible=false;glowLight.intensity=0}
   /* fog colour matches the sky-dome horizon so ridges and the
      far forest melt into it; maze values restored exactly */
-  scene.background.set(flight?0x173a56:0x06080f);
-  scene.fog.color.set(flight?0x173a56:0x06080f);
-  scene.fog.density=flight?0.0027:0.03;
+  if(!flight){
+    scene.background.set(0x06080f);scene.fog.color.set(0x06080f);
+    scene.fog.density=0.03;
+  }
   var far=flight?780:80;
   if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
   /* phone wings spread wider in flight, feather-textured there */
@@ -4953,10 +5408,13 @@ function applyModeScene(){
   setWingFlightMaterials(flight);
   /* cool moonlight in flight, warm face light in the maze;
      the pooled glow light rides the next feather (warm) */
-  if(flight){playerLight.intensity=9;playerLight.color.set(0xbfd4ff)}
-  else playerLight.color.set(0xffe2b0);
-  ambientLight.color.set(flight?0x86a8cc:0x54648a);
-  ambientLight.intensity=flight?0.95:0.34;
+  if(flight){playerLight.intensity=9;
+    if(flightExtrasBuilt)applyFlightTheme();
+    else{scene.background.set(0x173a56);scene.fog.color.set(0x173a56);
+      scene.fog.density=0.0027;playerLight.color.set(0xbfd4ff);
+      ambientLight.color.set(0x86a8cc);ambientLight.intensity=0.95;}}
+  else{playerLight.color.set(0xffe2b0);
+    ambientLight.color.set(0x54648a);ambientLight.intensity=0.34;}
   /* flight decor respects the adaptive VR step in-headset and
      always shows on phone/desktop */
   if(flightDecor1)flightDecor1.visible=
@@ -4965,7 +5423,18 @@ function applyModeScene(){
     !vrActive||typeof vrQualityStep==="undefined"||vrQualityStep<2;
 }
 function flightBestText(){
-  return flightBest>0?"Best "+fmtTimeT(flightBest)+".":"";
+  var b=owlProgress.flight[1].best;
+  return b>0?"Best "+fmtTimeT(b)+".":"";
+}
+function flightLevelName(){
+  return flightEndless?"Endless Flight ∞":
+    "Level "+flightLevel+" · "+FLIGHT_LEVELS[flightLevel].name;
+}
+function endlessNextTarget(prev){
+  var spacing=clamp(30-flightDist/260,23,30);
+  return{x:clamp(prev.x+(Math.random()-0.5)*38,-34,34),
+    y:clamp(prev.y+(Math.random()-0.5)*23,15,40),
+    z:prev.z-spacing,state:"waiting"};
 }
 function resetFlight(){
   var F=flightState;
@@ -4973,8 +5442,26 @@ function resetFlight(){
   F.yaw=0;F.vy=0;F.speed=0;F.bank=0;F.boost=0;
   F.launched=false;F.flapAnim=0;
   flightNext=0;flightCount=0;flightMissed=0;flightNewBest=false;
+  flightScore=0;flightDist=0;flightWindX=0;flightGustCd=0;
+  flightLightningT=5+Math.random()*5;flightFlash=0;
   elapsed=0;flightFlapImpulse=0;flightFlapTimer=0;flightPitchVis=0;
   noise=0;vhsTarget=0;
+  if(flightEndless){
+    FLIGHT.cruise=12.5;FLIGHT.maxSpeed=27;flightCollectR=4.2;
+    flightFinishPt={x:0,y:24,z:-99999};
+    flightTargets=[{x:0,y:20,z:-34,state:"waiting"}];
+    while(flightTargets.length<12)
+      flightTargets.push(endlessNextTarget(
+        flightTargets[flightTargets.length-1]));
+    flightBest=owlProgress.endless.bestScore;
+  }else{
+    var L=FLIGHT_LEVELS[flightLevel];
+    FLIGHT.cruise=L.cruise;FLIGHT.maxSpeed=L.maxSpeed;
+    flightCollectR=L.collectR;flightFinishPt=L.finish;
+    flightTargets=L.course.map(function(pt){
+      return{x:pt.x,y:pt.y,z:pt.z,state:"waiting"}});
+    flightBest=owlProgress.flight[flightLevel].best;
+  }
   flightRings.forEach(function(r){
     r.state="waiting";r.feather.visible=true;
     r.mat.color.set(0xd8a84e);r.mat.emissive.set(0x8a5a10);
@@ -4983,20 +5470,27 @@ function resetFlight(){
   player.x=F.x;player.z=F.z;player.yaw=0;player.pitch=0;player.speedNow=0;
   gorillaReset();gorillaActive=false;
   if(vrActive){vrDesiredYaw=0;vrYawPending=true}
+  applyFlightTheme();
   updateFlightBeacon();
   $("objText").textContent=vrActive?
     "Perched. Flap both wings down to launch!":
     "Perched. Tap FLAP to launch!";
-  $("hallText").textContent="Chase the gold beacon · "+flightBestText();
-  $("bonusText").textContent="Feathers 0/"+FLIGHT_COURSE.length;
+  $("hallText").textContent=flightLevelName()+" · "+
+    (flightEndless?
+      (owlProgress.endless.bestScore>0?
+        "Best score "+owlProgress.endless.bestScore:"3 misses ends the run"):
+      (flightBest>0?"Best "+fmtTimeT(flightBest):
+        FLIGHT_LEVELS[flightLevel].diff+" · chase the gold beacon"));
+  $("bonusText").textContent=flightEndless?"Feathers 0 · Misses 0/3":
+    "Feathers 0/"+flightTargets.length;
   $("featherBadge").textContent="";
   $("timer").textContent="0:00";
 }
 function updateFlightBeacon(){
-  var target=flightNext<FLIGHT_COURSE.length?
-    FLIGHT_COURSE[flightNext]:FLIGHT_FINISH;
+  var target=flightNext<flightTargets.length?
+    flightTargets[flightNext]:flightFinishPt;
   flightBeacon.position.set(target.x,target.y,target.z);
-  flightRings.forEach(function(r,i){
+  if(flightLevel===1&&!flightEndless)flightRings.forEach(function(r,i){
     if(r.state!=="waiting")return;
     if(i===flightNext){
       r.mat.color.set(0xffe9a8);r.mat.emissive.set(0xc98a12);
@@ -5006,9 +5500,30 @@ function updateFlightBeacon(){
       r.mat.emissiveIntensity=0.95;
     }
   });
+  syncDynRings();
 }
-function startFlight(){
-  buildFlightScene();
+/* continue = first unfinished level, else Endless */
+function flightContinue(){
+  for(var n=1;n<=3;n++)
+    if(!(owlProgress.flight[n].best>0))return{level:n,endless:false};
+  return{level:3,endless:true};
+}
+function startFlight(level,endless,force){
+  if(level===undefined||level===null){
+    var cont=flightContinue();level=cont.level;endless=cont.endless;
+  }
+  if(!force){
+    if(endless&&!endlessUnlocked()){
+      toast("Endless is locked — finish Storm Clouds first.",3200);
+      return;
+    }
+    if(!endless&&!flightUnlocked(level)){
+      toast("Locked — finish "+FLIGHT_LEVELS[level-1].name+" first.",3200);
+      return;
+    }
+  }
+  buildFlightScene();buildFlightExtras();
+  flightLevel=level;flightEndless=!!endless;
   initAudio();
   gameMode="flight";applyModeScene();
   resetFlight();state="playing";
@@ -5028,34 +5543,88 @@ function startFlight(){
   $("lookHint").textContent="DRAG TO STEER";
   $("danger").style.opacity=0;$("scare").style.opacity=0;
   vrOnStartGame();
-  toast(vrActive?"Feather Flight. Flap both wings down to launch — spread wide to glide.":
-    "Feather Flight. Tap FLAP to launch — drag to steer, hold Glide to float.",4200);
+  toast(flightLevelName()+". "+
+    (flightEndless?"Fly till 3 misses — faster, tighter, windier the further you go.":
+     flightLevel===2?"Sunset canyon — tighter rings, bigger climbs.":
+     flightLevel===3?"Storm! Rain and wind gusts will shove you — lean into them.":
+     (vrActive?"Flap both wings down to launch — spread wide to glide.":
+      "Tap FLAP to launch — drag to steer, hold Glide to float.")),4200);
 }
 function startCurrentGame(){
-  if(gameMode==="flight")startFlight();else startGame();
+  if(gameMode==="flight")startFlight(flightLevel,flightEndless,true);
+  else startGame();
 }
 function finishFlight(){
   state="won";vhsTarget=0;
   $("controls").classList.add("hidden");
   $("hud").classList.add("hidden");
   sfx("win");vrPulse(0.5,160);
-  flightNewBest=flightBest<=0||elapsed<flightBest;
-  if(flightNewBest){
-    flightBest=elapsed;
-    try{localStorage.setItem("owlFeatherFlightBest",String(flightBest))}catch(e){}
-    var fb=$("flightBest");if(fb)fb.textContent=flightBestText();
-  }
-  $("endTitle").textContent="Flight complete";
+  var n=flightLevel,rec=owlProgress.flight[n];
+  var firstFinish=!(rec.best>0);
+  var stars=flightStarsFor(n,flightCount,elapsed);
+  flightNewBest=firstFinish||elapsed<rec.best;
+  if(flightNewBest)rec.best=elapsed;
+  rec.stars=Math.max(rec.stars||0,stars);
+  rec.feathers=Math.max(rec.feathers||0,flightCount);
+  saveProgress();
+  var unlocks=[];
+  if(firstFinish&&n<3)unlocks.push("Unlocked Level "+(n+1)+" · "+
+    FLIGHT_LEVELS[n+1].name+" ("+FLIGHT_LEVELS[n+1].diff+")");
+  if(firstFinish&&n===3)unlocks.push("Unlocked Endless Flight ∞ — "+
+    "faster, tighter and windier the further you go");
+  if(firstFinish&&n===1)unlocks.push("Unlocked the Crown hat");
+  if(firstFinish&&n===2)unlocks.push("Unlocked Golden wings");
+  if(firstFinish&&n===3)unlocks.push(
+    "Unlocked the Storm Hood + Storm Grey wings");
+  $("endTitle").textContent=FLIGHT_LEVELS[n].name+" complete";
   $("endStats").innerHTML=
-    "You rode the night wind home.<br>"+
+    "<span style='font-size:26px;color:#ffd76a;letter-spacing:.2em'>"+
+    starsText(n)+"</span><br>"+
     "Time <b>"+fmtTimeT(elapsed)+"</b> &nbsp;·&nbsp; Feathers <b>"+
-    flightCount+"/"+FLIGHT_COURSE.length+"</b>"+
+    flightCount+"/"+flightTargets.length+"</b>"+
     (flightMissed?" &nbsp;·&nbsp; Missed <b>"+flightMissed+"</b>":"")+"<br>"+
-    "Best <b>"+fmtTimeT(flightBest)+"</b>"+
-    (flightNewBest?"<br><b>New best time!</b>":"")+
-    (flightCount===FLIGHT_COURSE.length?
-      "<br><b>Every feather. Perfect flight.</b>":"");
+    "Best <b>"+fmtTimeT(rec.best)+"</b>"+
+    (flightNewBest?" &nbsp;·&nbsp; <b>New best time!</b>":"")+
+    (flightCount===flightTargets.length?
+      "<br><b>Every feather. Perfect flight.</b>":"")+
+    (unlocks.length?"<br><b>"+unlocks.join("<br>")+"</b>":"");
   $("replayBtn").textContent="Fly again";
+  var nextBtn=$("nextBtn");
+  if(n<3){nextBtn.textContent="Next: "+FLIGHT_LEVELS[n+1].name+" →";
+    nextBtn.classList.remove("hidden");
+    nextBtn.onclick=function(){startFlight(n+1,false)};}
+  else{nextBtn.textContent="Endless Flight ∞ →";
+    nextBtn.classList.remove("hidden");
+    nextBtn.onclick=function(){startFlight(3,true)};}
+  refreshHubLevels();applyOwl();
+  vrRefreshMenu();
+  setTimeout(function(){$("endOverlay").classList.remove("hidden")},450);
+}
+function finishEndless(reason){
+  state="won";vhsTarget=0;
+  $("controls").classList.add("hidden");
+  $("hud").classList.add("hidden");
+  sfx("win");vrPulse(0.5,160);
+  flightScore=flightCount*100+Math.floor(flightDist);
+  var rec=owlProgress.endless;
+  flightNewBest=flightScore>rec.bestScore;
+  if(flightNewBest)rec.bestScore=flightScore;
+  rec.bestFeathers=Math.max(rec.bestFeathers,flightCount);
+  rec.bestDist=Math.max(rec.bestDist,Math.floor(flightDist));
+  saveProgress();
+  $("endTitle").textContent="Endless flight over";
+  $("endStats").innerHTML=
+    (reason==="misses"?"Three feathers slipped past in the dark.":
+     "Down into the trees — the night catches every owl eventually.")+
+    "<br>Score <b>"+flightScore+"</b> &nbsp;·&nbsp; Feathers <b>"+
+    flightCount+"</b> &nbsp;·&nbsp; Distance <b>"+
+    Math.floor(flightDist)+"m</b><br>"+
+    "Best score <b>"+rec.bestScore+"</b>"+
+    (flightNewBest?" &nbsp;·&nbsp; <b>New best!</b>":"")+
+    "<br>It only gets faster, tighter and windier out there.";
+  $("replayBtn").textContent="Fly endless again";
+  $("nextBtn").classList.add("hidden");
+  refreshHubLevels();
   vrRefreshMenu();
   setTimeout(function(){$("endOverlay").classList.remove("hidden")},450);
 }
@@ -5106,6 +5675,71 @@ function updateFlight(dt,t){
     sfx("flap",0,1);
   }
   if(F.launched)elapsed+=dt;
+  /* wind: Storm gusts, and Endless wind that rises with distance */
+  flightGustCd-=dt;
+  var windBase=flightEndless?
+    clamp((flightDist-450)/850,0,1)*4.2:
+    FLIGHT_LEVELS[flightLevel].wind;
+  if(F.launched&&windBase>0){
+    var gust=Math.sin(t*0.23)+Math.sin(t*0.071+2.1)*1.4;
+    flightWindX=gust/2.4*windBase;
+    F.x+=flightWindX*dt;
+    F.vy+=Math.sin(t*1.7)*windBase*0.16*dt;
+    if(Math.abs(flightWindX)>windBase*0.82&&flightGustCd<=0){
+      flightGustCd=7;
+      toast(flightWindX>0?"Gust shoving you right — lean left!":
+        "Gust shoving you left — lean right!",1900);
+    }
+  }else flightWindX=0;
+  /* storm lightning: one soft pulse, never a strobe */
+  if(flightLevel===3&&!flightEndless&&!reducedMotion){
+    flightLightningT-=dt;
+    if(flightLightningT<=0){
+      flightLightningT=5+Math.random()*7;flightFlash=1;
+      sfx("bump",0,0.35);
+    }
+  }
+  if(flightFlash>0){
+    flightFlash=Math.max(0,flightFlash-dt*1.6);
+    var fl=Math.sin(Math.min(1,flightFlash)*Math.PI);
+    ambientLight.intensity=0.82+fl*0.85;
+    if(flightSkyDome)flightSkyDome.material.color.setRGB(
+      1+fl*0.7,1+fl*0.75,1+fl*0.9);
+    if(flightFlash===0&&flightSkyDome)
+      flightSkyDome.material.color.set(0xffffff);
+  }
+  /* rain rides with the owl, streaks fall and wrap */
+  if(flightRain&&flightRain.visible){
+    flightRain.position.set(F.x,F.y-14,F.z-8);
+    var rp=flightRainPos,fall=(30+F.speed*0.7)*dt;
+    for(var rj=0;rj<rp.length;rj+=6){
+      rp[rj+1]-=fall;rp[rj+4]-=fall;
+      rp[rj]+=flightWindX*dt*1.6;rp[rj+3]+=flightWindX*dt*1.6;
+      if(rp[rj+1]<-8){rp[rj+1]+=46;rp[rj+4]+=46}
+      if(rp[rj]>40){rp[rj]-=76;rp[rj+3]-=76}
+      if(rp[rj]<-40){rp[rj]+=76;rp[rj+3]+=76}
+    }
+    flightRain.geometry.attributes.position.needsUpdate=true;
+  }
+  /* endless ramp: faster + tighter the further you get */
+  if(flightEndless&&F.launched){
+    flightDist+=F.speed*dt;
+    flightScore=flightCount*100+Math.floor(flightDist);
+    FLIGHT.cruise=12.5+Math.min(7,flightDist/170);
+    FLIGHT.maxSpeed=27+Math.min(7,flightDist/210);
+    flightCollectR=clamp(4.2-flightDist/2600,3.15,4.2);
+    /* keep targets spawning ahead */
+    while(flightTargets.length<flightNext+10)
+      flightTargets.push(endlessNextTarget(
+        flightTargets[flightTargets.length-1]));
+    /* recycle the world: shift back before the forest ends */
+    if(F.z<-420){
+      F.z+=400;
+      flightTargets.forEach(function(tg){tg.z+=400});
+      if(flightBeacon)flightBeacon.position.z+=400;
+      syncDynRings();
+    }
+  }
   player.x=F.x;player.z=F.z;player.speedNow=F.speed;
   if(!vrActive)player.yaw=F.yaw;
   player.height=F.y;
@@ -5117,13 +5751,23 @@ function updateFlight(dt,t){
   }
 
   /* rings animate; next feather pulses */
-  for(var i=0;i<flightRings.length;i++){
-    var r=flightRings[i];
-    if(r.state!=="waiting")continue;
-    r.feather.rotation.y=t*2.2+i;
-    r.feather.position.y=r.y-1.5+Math.sin(t*2.4+i*1.3)*0.22;
-    if(i===flightNext)
-      r.mat.emissiveIntensity=2.2+Math.sin(t*5)*0.6;
+  if(flightLevel===1&&!flightEndless){
+    for(var i=0;i<flightRings.length;i++){
+      var r=flightRings[i];
+      if(r.state!=="waiting")continue;
+      r.feather.rotation.y=t*2.2+i;
+      r.feather.position.y=r.y-1.5+Math.sin(t*2.4+i*1.3)*0.22;
+      if(i===flightNext)
+        r.mat.emissiveIntensity=2.2+Math.sin(t*5)*0.6;
+    }
+  }else{
+    flightDynRings.forEach(function(dr){
+      if(!dr.group.visible||dr.target<0)return;
+      dr.feather.rotation.y=t*2.2+dr.target;
+      dr.feather.position.y=-1.5+Math.sin(t*2.4+dr.target*1.3)*0.22;
+      if(dr.target===flightNext)
+        dr.mat.emissiveIntensity=2.2+Math.sin(t*5)*0.6;
+    });
   }
   flightBeacon.material.opacity=0.13+Math.sin(t*3.2)*0.035;
   flightFinishRing.rotation.z=t*0.4;
@@ -5131,40 +5775,62 @@ function updateFlight(dt,t){
 
   /* collect / miss the next feather, then the finish arch */
   if(F.launched&&state==="playing"){
-    if(flightNext<FLIGHT_COURSE.length){
-      var target=FLIGHT_COURSE[flightNext];
+    if(flightNext<flightTargets.length){
+      var target=flightTargets[flightNext];
       var d3=Math.hypot(F.x-target.x,F.y-target.y,F.z-target.z);
-      if(d3<4.7){
-        var ring=flightRings[flightNext];
-        ring.state="got";ring.feather.visible=false;
-        ring.mat.color.set(0x7fe0b2);ring.mat.emissive.set(0x2e7d5b);
-        ring.mat.opacity=0.35;
+      if(d3<flightCollectR){
+        target.state="got";
+        if(flightLevel===1&&!flightEndless){
+          var ring=flightRings[flightNext];
+          ring.state="got";ring.feather.visible=false;
+          ring.mat.color.set(0x7fe0b2);ring.mat.emissive.set(0x2e7d5b);
+          ring.mat.opacity=0.35;
+        }
         flightCount++;flightNext++;
+        /* further you get, faster you fly: cruise climbs with
+           every feather in levels too (endless ramps by distance) */
+        if(!flightEndless)FLIGHT.cruise=
+          FLIGHT_LEVELS[flightLevel].cruise+
+          Math.min(2.6,flightCount*0.22);
         F.boost=4.6;F.speed=Math.min(FLIGHT.maxSpeed,F.speed+2.1);
         sfx("flightCollect");vrPulse(0.45,70);
-        toast("Feather "+flightCount+"/"+FLIGHT_COURSE.length+
+        toast(flightEndless?
+          "Feather "+flightCount+" · Score "+flightScore+" — speed boost!":
+          "Feather "+flightCount+"/"+flightTargets.length+
           " — speed boost!",1500);
         updateFlightBeacon();
       }else if(F.z<target.z-10){
-        var mring=flightRings[flightNext];
-        mring.state="missed";mring.feather.visible=false;
-        mring.mat.color.set(0x5a6474);mring.mat.emissive.set(0x1a2028);
-        mring.mat.opacity=0.4;
+        target.state="missed";
+        if(flightLevel===1&&!flightEndless){
+          var mring=flightRings[flightNext];
+          mring.state="missed";mring.feather.visible=false;
+          mring.mat.color.set(0x5a6474);mring.mat.emissive.set(0x1a2028);
+          mring.mat.opacity=0.4;
+        }
         flightMissed++;flightNext++;
         sfx("fabric",0,0.7);
-        toast("Missed that feather — no boost. Next one!",1900);
+        if(flightEndless&&flightMissed>=3){
+          finishEndless("misses");return;
+        }
+        toast(flightEndless?
+          "Missed — "+flightMissed+"/3. Two more ends the run.":
+          "Missed that feather — no boost. Next one!",1900);
         updateFlightBeacon();
       }
-    }else{
-      var fd=Math.hypot(F.x-FLIGHT_FINISH.x,F.y-FLIGHT_FINISH.y,
-        F.z-FLIGHT_FINISH.z);
-      if(fd<7.5||F.z<FLIGHT_FINISH.z-5){finishFlight();return}
+    }else if(!flightEndless){
+      var fd=Math.hypot(F.x-flightFinishPt.x,F.y-flightFinishPt.y,
+        F.z-flightFinishPt.z);
+      if(fd<7.5||F.z<flightFinishPt.z-5){finishFlight();return}
     }
-    /* landing in the trees: soft reset to the perch, run restarts */
-    if(F.y<=3.4){
+    /* landing in the trees */
+    if(flightEndless&&F.y<=6.5){
+      sfx("bump",0,0.7);vrPulse(0.6,140);
+      finishEndless("crash");return;
+    }
+    if(!flightEndless&&F.y<=3.4){
       sfx("bump",0,0.55);vrPulse(0.5,120);
       resetFlight();
-      toast("Down in the pines. Back to the perch — flap to try again.",3200);
+      toast("Down in the trees. Back to the perch — flap to try again.",3200);
       return;
     }
   }
@@ -5183,7 +5849,7 @@ function updateFlight(dt,t){
     camera.rotation.order="YXZ";
     camera.rotation.y=F.yaw;
     camera.rotation.x=F.launched?flightPitchVis:0;
-    camera.rotation.z=-F.bank*0.82;
+    camera.rotation.z=-F.bank*0.82-flightWindX*0.012;
     playerLight.position.set(F.x,F.y+0.4,F.z);
     playerLight.intensity=9;
     /* wings: spread to glide, sweep on each flap, tuck to dive */
@@ -5201,22 +5867,31 @@ function updateFlight(dt,t){
   flightHudT-=dt;
   if(!vrActive&&flightHudT<=0){
     flightHudT=0.08;
-    var tgt=flightNext<FLIGHT_COURSE.length?
-      FLIGHT_COURSE[flightNext]:FLIGHT_FINISH;
+    var tgt=flightNext<flightTargets.length?
+      flightTargets[flightNext]:flightFinishPt;
     var dist=Math.round(Math.hypot(F.x-tgt.x,F.y-tgt.y,F.z-tgt.z));
     $("timer").textContent=fmtTime(elapsed);
-    $("bonusText").textContent="Feathers "+flightCount+"/"+
-      FLIGHT_COURSE.length+(flightMissed?" · missed "+flightMissed:"");
+    $("bonusText").textContent=flightEndless?
+      "Feathers "+flightCount+" · Misses "+flightMissed+"/3 · Score "+flightScore:
+      "Feathers "+flightCount+"/"+flightTargets.length+
+      (flightMissed?" · missed "+flightMissed:"");
     $("objText").textContent=!F.launched?
-      "Perched — tap FLAP to launch":
-      (flightNext<FLIGHT_COURSE.length?
+      flightLevelName()+" — tap FLAP to launch":
+      (flightNext<flightTargets.length?
         "Next feather "+dist+"m — fly through the ring":
         "Finish arch "+dist+"m — bring it home!");
     $("hallText").textContent=
       "Speed "+Math.round(F.speed*3.6)+" km/h · Height "+
       Math.max(0,Math.round(F.y))+"m"+
       (input.glide>0.5?" · gliding":input.tuck>0.5?" · diving":"")+
-      (flightBest>0?" · Best "+fmtTimeT(flightBest):"");
+      (Math.abs(flightWindX)>0.7?
+        " · wind "+(flightWindX>0?"→":"←")+
+        Math.abs(Math.round(flightWindX*3.6))+" km/h":"")+
+      (flightEndless?
+        " · "+Math.floor(flightDist)+"m"+
+        (owlProgress.endless.bestScore>0?
+          " · Best "+owlProgress.endless.bestScore:""):
+        (flightBest>0?" · Best "+fmtTimeT(flightBest):""));
     /* edge arrow toward the next feather */
     var wantYaw=Math.atan2(-(tgt.x-F.x),-(tgt.z-F.z));
     var rel=wantYaw-F.yaw;
@@ -5230,47 +5905,143 @@ function updateFlight(dt,t){
 
 /* ---------------- Customization ---------------- */
 var swWrap=$("swatches");
-owlColors.forEach(function(c,i){
-  var b=document.createElement("button");
-  b.className="sw"+(i===0?" sel":"");b.style.background=c.body;
-  b.setAttribute("aria-label",c.name+" owl");
-  b.addEventListener("click",function(){owlChoice.color=i;applyOwl()});
-  swWrap.appendChild(b);
-});
+function cosmeticNote(msg){var el=$("cosmeticNote");
+  if(el)el.textContent=msg||""}
+function buildSwatches(){
+  swWrap.innerHTML="";
+  owlColors.forEach(function(c,i){
+    var locked=c.unlock&&!cosmeticUnlocked(c.unlock);
+    var b=document.createElement("button");
+    b.className="sw"+(i===owlChoice.color?" sel":"")+
+      (locked?" locked":"");
+    b.style.background=c.body;
+    b.setAttribute("aria-label",c.name+" owl"+
+      (locked?" (locked)":""));
+    b.title=locked?cosmeticReq(c.unlock):c.name;
+    if(locked)b.innerHTML="<span class='lockIco'>🔒</span>";
+    b.addEventListener("click",function(){
+      if(locked){cosmeticNote("🔒 "+cosmeticReq(c.unlock)+".");return}
+      owlChoice.color=i;cosmeticNote(c.name+" owl.");applyOwl();
+    });
+    swWrap.appendChild(b);
+  });
+}
 function applyOwl(){
   var c=owlColors[owlChoice.color];
   ["owlBody","owlHead"].forEach(function(id){$(id).setAttribute("fill",c.body)});
   ["owlWingL","owlWingR","owlEarL","owlEarR"].forEach(function(id){$(id).setAttribute("fill",c.dark)});
   $("owlBelly").setAttribute("fill",c.belly);
-  $("owlHat").classList.toggle("hidden",!owlChoice.hat);
+  owlChoice.hat=owlChoice.hatType!=="none";
+  $("owlHat").classList.toggle("hidden",owlChoice.hatType!=="wizard");
+  $("owlCrown").classList.toggle("hidden",owlChoice.hatType!=="crown");
+  $("owlHood").classList.toggle("hidden",owlChoice.hatType!=="hood");
   $("owlGloves").classList.toggle("hidden",!owlChoice.gloves);
-  var sws=swWrap.children;
-  for(var i=0;i<sws.length;i++)sws[i].classList.toggle("sel",i===owlChoice.color);
+  buildSwatches();
   wingMat.color.set(c.body);wingDarkMat.color.set(c.dark);
   wingMatFlight.color.set(c.body);wingDarkMatFlight.color.set(c.dark);
   [wingL,wingR].forEach(function(w){
     var g=w.getObjectByName("glove");if(g)g.visible=owlChoice.gloves;
   });
-  hatBrim.visible=owlChoice.hat&&!vrActive;
+  hatBrim.visible=owlChoice.hatType==="wizard"&&!vrActive;
+  crownMesh.visible=owlChoice.hatType==="crown"&&!vrActive;
+  hoodMesh.visible=owlChoice.hatType==="hood"&&!vrActive;
   if(torchGlove)torchGlove.visible=owlChoice.gloves;
   vrGloves.forEach(function(g){g.visible=owlChoice.gloves});
+  var hat=HAT_TYPES.filter(function(h){
+    return h.id===owlChoice.hatType})[0]||HAT_TYPES[0];
+  $("hatToggle").textContent="Hat: "+hat.name;
   $("hatToggle").classList.toggle("on",owlChoice.hat);
   $("hatToggle").setAttribute("aria-pressed",owlChoice.hat);
   $("gloveToggle").classList.toggle("on",owlChoice.gloves);
   $("gloveToggle").setAttribute("aria-pressed",owlChoice.gloves);
+  owlProgress.owl={color:owlChoice.color,hatType:owlChoice.hatType,
+    gloves:owlChoice.gloves};
+  saveProgress();
 }
-$("hatToggle").addEventListener("click",function(){owlChoice.hat=!owlChoice.hat;applyOwl()});
+$("hatToggle").addEventListener("click",function(){
+  var idx=HAT_TYPES.findIndex(function(h){
+    return h.id===owlChoice.hatType});
+  for(var step=1;step<=HAT_TYPES.length;step++){
+    var next=HAT_TYPES[(idx+step)%HAT_TYPES.length];
+    if(next.unlock&&!cosmeticUnlocked(next.unlock)){
+      cosmeticNote("🔒 "+cosmeticReq(next.unlock)+".");
+      continue;
+    }
+    owlChoice.hatType=next.id;
+    cosmeticNote(next.id==="none"?"No hat.":next.name+" on.");
+    break;
+  }
+  applyOwl();
+});
 $("gloveToggle").addEventListener("click",function(){owlChoice.gloves=!owlChoice.gloves;applyOwl()});
 applyOwl();
+
+/* ---- hub flight level select (locks / stars / bests) ---- */
+function refreshHubLevels(){
+  var wrap=$("flightLevels");if(!wrap)return;
+  wrap.innerHTML="";
+  [1,2,3].forEach(function(n){
+    var L=FLIGHT_LEVELS[n],rec=owlProgress.flight[n];
+    var locked=!flightUnlocked(n);
+    var b=document.createElement("button");
+    b.className="game"+(locked?" locked":"");
+    b.innerHTML="<span><span class='t'>Level "+n+" · "+L.name+
+      "<span class='diff "+L.diffCls+"'>"+L.diff.toUpperCase()+
+      "</span></span>"+
+      "<span class='d' style='display:block'>"+L.desc+"<br>"+
+      (locked?"🔒 Finish "+FLIGHT_LEVELS[n-1].name+" to unlock":
+       (rec.best>0?"<span class='stars'>"+starsText(n)+"</span> Best "+
+         fmtTimeT(rec.best)+" · Feathers "+rec.feathers+"/"+
+         L.course.length:
+         L.course.length+" feathers · finish to unlock "+
+         (n<3?FLIGHT_LEVELS[n+1].name:"Endless ∞")))+
+      "</span></span>"+
+      "<span class='tag'>"+(locked?"LOCKED":"PLAY")+"</span>";
+    b.addEventListener("click",function(){
+      if(locked){cosmeticNote("🔒 Finish "+
+        FLIGHT_LEVELS[n-1].name+" to unlock "+L.name+".");
+        toast("Locked — finish "+FLIGHT_LEVELS[n-1].name+" first.",2600);
+        return}
+      startFlight(n,false);
+    });
+    wrap.appendChild(b);
+  });
+  var eLocked=!endlessUnlocked(),eRec=owlProgress.endless;
+  var eb=document.createElement("button");
+  eb.className="game"+(eLocked?" locked":"");
+  eb.innerHTML="<span><span class='t'>Endless Flight ∞"+
+    "<span class='diff inf'>ENDLESS</span></span>"+
+    "<span class='d' style='display:block'>No finish line. "+
+    "Faster, tighter rings and stronger wind the further you go — "+
+    "3 missed feathers (or the trees) ends the run.<br>"+
+    (eLocked?"🔒 Finish Storm Clouds to unlock":
+     (eRec.bestScore>0?"Best score "+eRec.bestScore+" · "+
+       eRec.bestFeathers+" feathers · "+eRec.bestDist+"m":
+       "Score = feathers × 100 + distance"))+
+    "</span></span>"+
+    "<span class='tag'>"+(eLocked?"LOCKED":"PLAY ∞")+"</span>";
+  eb.addEventListener("click",function(){
+    if(eLocked){cosmeticNote("🔒 Finish Storm Clouds to unlock Endless.");
+      toast("Endless is locked — finish Storm Clouds first.",2600);
+      return}
+    startFlight(3,true);
+  });
+  wrap.appendChild(eb);
+  /* continue buttons point at the next thing to beat */
+  var cont=flightContinue();
+  var label=cont.endless?"Endless Flight ∞":
+    "Feather Flight · "+FLIGHT_LEVELS[cont.level].name;
+  $("startFlightTop").textContent=label;
+  $("startFlightBtn").textContent=label;
+}
+refreshHubLevels();
 
 $("micBtn").addEventListener("click",enableMic);
 $("startBtn").addEventListener("click",startGame);
 $("startBtnTop").addEventListener("click",startGame);
 $("gameMaze").addEventListener("click",startGame);
-$("startFlightBtn").addEventListener("click",startFlight);
-$("startFlightTop").addEventListener("click",startFlight);
-$("gameFlight").addEventListener("click",startFlight);
-(function(){var fb=$("flightBest");if(fb)fb.textContent=flightBestText()})();
+$("startFlightBtn").addEventListener("click",function(){startFlight()});
+$("startFlightTop").addEventListener("click",function(){startFlight()});
 $("replayBtn").addEventListener("click",startCurrentGame);
 $("hubBtn").addEventListener("click",goHub);
 /* action buttons fire on touch-down with independent pointer
@@ -5284,9 +6055,10 @@ function tapButton(id,fn){
 function pauseGame(){
   if(state!=="playing")return;state="paused";
   $("pauseSub").textContent=gameMode==="flight"?
-    "Holding in the night air. The clock is stopped.":
+    flightLevelName()+" — holding in the night air. The clock is stopped.":
     "It waits. Quietly, for once.";
-  $("restartBtn").textContent=gameMode==="flight"?"Restart flight":"Restart level";
+  $("restartBtn").textContent=gameMode==="flight"?
+    (flightEndless?"Restart endless":"Restart level"):"Restart level";
   $("pauseOverlay").classList.remove("hidden");vrRefreshMenu();
 }
 tapButton("btnPause",pauseGame);
@@ -5581,8 +6353,9 @@ function vrUpdateOverlays(dt){
   var comfortTarget=0;
   if(vrVignetteOn&&state==="playing"){
     if(gameMode==="flight")
-      comfortTarget=player.speedNow>17?0.62:
-        (player.speedNow>11?0.42:(player.speedNow>3?0.25:0));
+      /* vignette closes in as the speed ramp climbs */
+      comfortTarget=player.speedNow>3?
+        clamp(0.22+(player.speedNow-3)*0.021,0.22,0.78):0;
     else comfortTarget=player.speedNow>2.8?0.85:
       ((player.speedNow>0.4||vrTurning)?0.72:0.18); /* 0.18 = grade */
   }
@@ -5639,34 +6412,62 @@ function vrDrawMenu(){
   ctx.textAlign="center";ctx.fillStyle="#f7ecd2";
   var title=state==="hub"?"Owl Game":
     state==="paused"?"Paused":
-    (state==="won"&&gameMode==="flight")?"Flight complete":
+    (state==="won"&&gameMode==="flight"&&flightEndless)?
+      "Endless flight over":
+    (state==="won"&&gameMode==="flight")?
+      FLIGHT_LEVELS[flightLevel].name+" complete":
     state==="won"?"The door opens":"It heard you";
   ctx.font="700 56px Georgia,serif";
   ctx.fillText(title,W/2,88);
   ctx.font="400 27px system-ui,sans-serif";ctx.fillStyle="#d8c9a3";
   var sub,btns=[];
   if(state==="hub"){
+    var hatName=(HAT_TYPES.filter(function(h){
+      return h.id===owlChoice.hatType})[0]||{}).name;
     sub="Your owl: "+owlColors[owlChoice.color].name+
-      (owlChoice.hat?" · wizard hat":"")+(owlChoice.gloves?" · gloves":"")+
+      (owlChoice.hatType!=="none"?" · "+hatName:"")+
+      (owlChoice.gloves?" · gloves":"")+
       " · Mic "+(mic.on?"on — it hears you":"off");
+    function lvlBtn(n){
+      var L=FLIGHT_LEVELS[n],locked=!flightUnlocked(n);
+      return["flight"+n,(locked?"🔒 ":"")+"L"+n+" "+L.name+" · "+
+        L.diff+(locked?"":(owlProgress.flight[n].best>0?
+          " "+starsText(n):"")),locked];
+    }
     btns=[["start","Maze Chase — enter the maze"],
-      ["startFlight","Feather Flight — flap to fly"],
+      lvlBtn(1),lvlBtn(2),lvlBtn(3),
+      ["endless",(endlessUnlocked()?"":"🔒 ")+"Endless Flight ∞"+
+        (owlProgress.endless.bestScore>0?
+          " · best "+owlProgress.endless.bestScore:""),
+        !endlessUnlocked()],
       ["move","Maze move: "+vrMoveNames[vrMoveMode]],
       ["swing",(vrMoveMode===1?"Arm swing: ":"Push: ")+vrSwingSensNames[vrSwingSensI]],
       ["turn","Turn: "+(vrSmoothTurn?"Smooth":"Snap 30°")],
       ["vignette","Comfort vignette: "+(vrVignetteOn?"On":"Off")]];
   }else if(state==="paused"){
     sub=gameMode==="flight"?
-      "Holding in the night air. The clock is stopped.":
+      flightLevelName()+" — clock stopped.":
       "It waits. Quietly, for once.";
     btns=[["resume","Keep going"],
-      ["restart",gameMode==="flight"?"Restart flight":"Restart level"],
+      ["restart",gameMode==="flight"?
+        (flightEndless?"Restart endless":"Restart level"):
+        "Restart level"],
       ["hub","Back to hub"]];
+  }else if(state==="won"&&gameMode==="flight"&&flightEndless){
+    sub="Score "+flightScore+" · Feathers "+flightCount+" · "+
+      Math.floor(flightDist)+"m · Best "+
+      owlProgress.endless.bestScore+(flightNewBest?" · New best!":"");
+    btns=[["again","Fly endless again"],["hub","Back to hub"]];
   }else if(state==="won"&&gameMode==="flight"){
-    sub="Time "+fmtTimeT(elapsed)+" · Feathers "+flightCount+"/"+
-      FLIGHT_COURSE.length+" · Best "+fmtTimeT(flightBest)+
+    sub=starsText(flightLevel)+" Time "+fmtTimeT(elapsed)+
+      " · Feathers "+flightCount+"/"+flightTargets.length+
+      " · Best "+fmtTimeT(owlProgress.flight[flightLevel].best)+
       (flightNewBest?" · New best!":"");
-    btns=[["again","Fly again"],["hub","Back to hub"]];
+    btns=[["again","Fly again"],
+      flightLevel<3?["next","Next: "+
+        FLIGHT_LEVELS[flightLevel+1].name+" →"]:
+        ["next","Endless Flight ∞ →"],
+      ["hub","Back to hub"]];
   }else{
     sub="Time "+fmtTime(elapsed)+" · Bonus feathers "+bonusCount+"/3"+
       " · Peak noise "+Math.round(peakNoise*100)+"%";
@@ -5675,25 +6476,29 @@ function vrDrawMenu(){
   }
   ctx.fillText(sub,W/2,136);
   vrMenuButtons=[];
-  var bw=640,bh=btns.length>5?52:(btns.length>4?60:72),
-      gap=btns.length>5?8:(btns.length>4?11:16),
-      by=state==="hub"?150:190;
+  var hubGrid=state==="hub";
+  var bw=hubGrid?452:640,bh=hubGrid?56:(btns.length>4?60:72),
+      gap=hubGrid?10:(btns.length>4?11:16),
+      by=hubGrid?156:190;
   btns.forEach(function(b,i){
-    var x=(W-bw)/2,y=by+i*(bh+gap);
+    var col=hubGrid?(i<5?0:1):0,row=hubGrid?(i<5?i:i-5):i;
+    var x=hubGrid?(44+col*(bw+36)):(W-bw)/2,y=by+row*(bh+gap);
     vrMenuButtons.push({id:b[0],x:x,y:y,w:bw,h:bh});
     vrRoundRect(ctx,x,y,bw,bh,20);
-    if(i===vrMenuHover){ctx.fillStyle="#ffd76a";ctx.fill();
+    if(i===vrMenuHover&&!b[2]){ctx.fillStyle="#ffd76a";ctx.fill();
       ctx.fillStyle="#241a04";}
-    else{ctx.fillStyle="rgba(255,255,255,0.07)";ctx.fill();
-      ctx.strokeStyle="rgba(255,215,106,0.6)";ctx.lineWidth=2;ctx.stroke();
-      ctx.fillStyle="#f3ead8";}
-    ctx.font="800 "+(btns.length>5?28:32)+"px system-ui,sans-serif";
-    ctx.fillText(b[1],W/2,y+bh/2+11);
+    else{ctx.fillStyle=b[2]?"rgba(255,255,255,0.03)":
+        "rgba(255,255,255,0.07)";ctx.fill();
+      ctx.strokeStyle=b[2]?"rgba(160,170,190,0.35)":
+        "rgba(255,215,106,0.6)";ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle=b[2]?"#8a94a6":"#f3ead8";}
+    ctx.font="800 "+(hubGrid?25:32)+"px system-ui,sans-serif";
+    ctx.fillText(b[1],x+bw/2,y+bh/2+9);
   });
   ctx.font="400 24px system-ui,sans-serif";ctx.fillStyle="#cdbf9f";
   var lines=state==="hub"?[
-    "Feather Flight: flap both wings down to fly, tilt to bank,",
-    "spread wide to glide, tuck in close to dive",
+    "Flight: Pines → Canyon → Storm → Endless ∞ (harder each step)",
+    "Flap both wings down · tilt to bank · spread to glide · tuck to dive",
     "Maze: plant your wings and push · B pause · trigger picks"]:
     state==="hubx"?(vrMoveMode===0?[
     "Plant your wings on the floor or walls and push to move",
@@ -5737,6 +6542,14 @@ function vrRefreshMenu(){
 function vrMenuAction(id){
   vrPulse(0.35,45);
   if(id==="start")startGame();
+  else if(id==="flight1")startFlight(1,false);
+  else if(id==="flight2")startFlight(2,false);
+  else if(id==="flight3")startFlight(3,false);
+  else if(id==="endless")startFlight(3,true);
+  else if(id==="next"){
+    if(flightLevel<3)startFlight(flightLevel+1,false);
+    else startFlight(3,true);
+  }
   else if(id==="startFlight")startFlight();
   else if(id==="again"||id==="restart")startCurrentGame();
   else if(id==="resume"){
@@ -5762,25 +6575,34 @@ function vrDrawWrist(){
   ctx.strokeStyle="rgba(243,234,216,0.35)";ctx.lineWidth=2;ctx.stroke();
   ctx.textAlign="left";ctx.fillStyle="#f3ead8";
   if(gameMode==="flight"){
-    var ftgt=flightNext<FLIGHT_COURSE.length?
-      FLIGHT_COURSE[flightNext]:FLIGHT_FINISH;
+    var ftgt=flightNext<flightTargets.length?
+      flightTargets[flightNext]:flightFinishPt;
     var fdist=Math.round(Math.hypot(flightState.x-ftgt.x,
       flightState.y-ftgt.y,flightState.z-ftgt.z));
     ctx.font="800 32px system-ui,sans-serif";
-    ctx.fillText(!flightState.launched?"Flap both wings to launch":
-      flightNext<FLIGHT_COURSE.length?
+    ctx.fillText(!flightState.launched?
+      flightLevelName()+" — flap to launch":
+      flightNext<flightTargets.length?
         "Next feather "+fdist+"m":"Finish arch "+fdist+"m",26,52);
     ctx.font="900 38px system-ui,sans-serif";ctx.fillStyle="#ffd76a";
-    ctx.fillText("Feathers "+flightCount+"/"+FLIGHT_COURSE.length,26,106);
+    ctx.fillText(flightEndless?
+      "Feathers "+flightCount+" · Miss "+flightMissed+"/3":
+      "Feathers "+flightCount+"/"+flightTargets.length,26,106);
     ctx.font="700 28px system-ui,sans-serif";ctx.fillStyle="#e6d9ba";
     ctx.fillText(fmtTime(elapsed)+" · "+
       Math.round(flightState.speed*3.6)+" km/h · "+
       Math.max(0,Math.round(flightState.y))+"m up",26,152);
     ctx.font="400 25px system-ui,sans-serif";ctx.fillStyle="#cdbf9f";
-    ctx.fillText(vrFlightInput.glide>0.5?"Gliding — wings spread":
+    ctx.fillText(Math.abs(flightWindX)>0.7?
+      "Wind "+(flightWindX>0?"→":"←")+" "+
+        Math.abs(Math.round(flightWindX*3.6))+" km/h — lean into it":
+      vrFlightInput.glide>0.5?"Gliding — wings spread":
       vrFlightInput.tuck>0.5?"Diving — wings tucked":
       "Tilt wings to bank · spread to glide",26,196);
-    ctx.fillText("Best "+(flightBest>0?fmtTimeT(flightBest):"--")+
+    ctx.fillText(flightEndless?
+      "Score "+flightScore+" · Best "+
+        owlProgress.endless.bestScore+" · "+Math.floor(flightDist)+"m":
+      "Best "+(flightBest>0?fmtTimeT(flightBest):"--")+
       " · "+(vrFps?vrFps+"fps":"--fps")+" Q"+vrQualityStep,26,238);
     vrWrist.tex.needsUpdate=true;
     return;
@@ -6338,6 +7160,7 @@ renderer.xr.addEventListener("sessionstart",function(){
   applyModeScene(); /* maze backdrop off in VR; flight sky stays */
   applyVrQuality();
   wingL.visible=false;wingR.visible=false;hatBrim.visible=false;
+  crownMesh.visible=false;hoodMesh.visible=false;
   vrControllers.forEach(function(c){c.wing.visible=true;c.hasPrev=false});
   if(vrRight)vrAttachRight();
   if(vrLeft)vrAttachLeft();
@@ -7909,9 +8732,22 @@ function frame(now){
    __devshot("face") or __devshot("hall"), or ?devshot=monster */
 var devFreeze=false;
 function devShot(kind){
-  if(kind==="flight"||kind==="flightperch"){
-    startFlight();devFreeze=true;
-    if(kind==="flight"){
+  if(kind==="flight"||kind==="flightperch"||kind==="canyon"||
+     kind==="storm"||kind==="endless"){
+    if(kind==="canyon")startFlight(2,false,true);
+    else if(kind==="storm")startFlight(3,false,true);
+    else if(kind==="endless")startFlight(3,true,true);
+    else startFlight(1,false,true);
+    devFreeze=true;
+    if(kind==="canyon"||kind==="storm"||kind==="endless"){
+      flightState.x=-6;flightState.y=27;flightState.z=-96;
+      flightState.yaw=-0.1;flightState.launched=true;
+      flightState.speed=15;flightNext=3;updateFlightBeacon();
+      camera.position.set(-6,27,-96);
+      camera.rotation.order="YXZ";
+      camera.rotation.set(-0.05,-0.1,0.06);
+      if(kind==="storm")flightFlash=0.7;
+    }else if(kind==="flight"){
       /* mid-course pose: rings, forest, river and moon in frame */
       flightState.x=-4;flightState.y=25;flightState.z=-96;
       flightState.yaw=-0.12;flightState.launched=true;
