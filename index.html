@@ -305,7 +305,7 @@
           <ul>
             <li><b>Feather Flight (phone):</b> tap or hold <b>FLAP</b> (or Space) to climb and speed up. <b>Drag</b> to steer, left stick banks and climbs/dives, hold <b>Glide</b> to spread your wings and float, hold <b>Dive</b> to tuck and drop fast. Follow the gold arrow and beacon to the next feather — each one boosts your speed. Land in the trees and you restart from the perch.</li>
             <li><b>Maze Chase — Move</b> with the left stick, <b>drag</b> the right side to look. Desktop: WASD + mouse drag, Shift sprint, C crouch, E use, F flashlight.</li>
-            <li><b>Noise is danger.</b> Walking is quiet and crouch-walking is nearly silent — but sprinting, shouting, and bumping walls spike the meter.</li>
+            <li><b>Noise is danger.</b> Walking is quiet and crouch-walking is nearly silent — but sprinting, shouting, and bumping walls spike the meter. <b>Hugging a wall will not save you</b> — if it heard you, it comes right to the wall and grabs you. Quiet behind a curtain is the hiding spot, not a wall.</li>
             <li><b>It is blind.</b> Where its eyes should be are deep, pitch-black holes — it only follows sound, so if you stay quiet it can pass right by you. Your <b>flashlight</b> is safe — light means nothing to it. Use it in the dark halls.</li>
             <li>Make a loud noise and it <b>roars, drops to all fours</b> and crawls for you — it can even <b>crawl along the walls</b>. Go quiet and it loses the trail, <b>sniffing</b> around for you.</li>
             <li><b>Hide behind dead-end curtains.</b> Curtains only hang at the very end of dead ends. Slip behind one and stay quiet and it will pause, sniff at the entrance, and move on — but there is only one way out, right past it. Shout behind one and it comes straight in. And if it goes still while hunting, move: the burst comes next.</li>
@@ -2659,7 +2659,8 @@ var keys={},joyVec={x:0,y:0},sprintOn=false,crouchOn=false,shoutHeld=false;
 var noise=0,impactSpike=0,chirpNoise=0,peakNoise=0,heardTime=0;
 var hasFeather=false,bonusCount=0,elapsed=0,graceT=0,chirpT=4,stepT=0;
 var currentHall="",toastT=null;
-var hunterState={x:0,z:0,path:[],pathI:0,target:null,lastHeard:null,hearT:0,
+var hunterState={x:0,z:0,path:[],pathI:0,target:null,lastHeard:null,
+  lastHeardPos:null,approaching:false,hearT:0,
   wanderT:0,clickT:1,stepT:0,breathT:3,heading:0,movePhase:0,speedNow:0,
   wasHearing:false,listenT:0,searchLeft:0,headYaw:0,twitchT:1.5,twitch:0,
   crawl:0,wall:0,wallSide:1,wallTarget:0,wallT:3,wasCrawling:false,
@@ -2705,7 +2706,9 @@ function resetGame(){
   });
   var hp=tileToWorld(spawn.x,spawn.z);
   hunterState.x=hp.x;hunterState.z=hp.z;hunterState.path=[];hunterState.pathI=0;
-  hunterState.target=null;hunterState.lastHeard=null;hunterState.hearT=0;
+  hunterState.target=null;hunterState.lastHeard=null;
+  hunterState.lastHeardPos=null;hunterState.approaching=false;
+  hunterState.hearT=0;
   hunterState.wanderT=0;hunterState.speedNow=0;
   hunterState.wasHearing=false;hunterState.listenT=0;hunterState.searchLeft=0;
   hunterState.headYaw=0;hunterState.twitch=0;
@@ -4878,6 +4881,86 @@ vrDetect();
 syncVrToggles();
 
 /* ---------------- Hunter AI ---------------- */
+/* Final approach: tile-centre pathing alone stops ~1.0m short of a
+   player hugging a wall (1.4m in a corner) — outside the 0.8m catch
+   radius, so wall-hugging used to be a safe exploit. Once the hunter
+   is close to where it last heard you and nothing solid is between
+   it and that spot, it leaves the tile centres and comes straight
+   for the exact spot, sliding along walls with a slimmer body
+   radius than the player's so it can always reach a wall-hugger.
+   It aims at where the sound WAS, never live-tracking: go quiet and
+   move and it searches the empty spot. Quiet behind a curtain (or
+   crouched still in the alcove) suppresses the approach entirely,
+   and a wall between hunter and player blocks both the approach
+   and the catch — no grabbing through geometry. These helpers are
+   DOM/THREE-free so they can be simulated headlessly. */
+/*HUNTER-APPROACH-BEGIN*/
+function segmentClear(ax,az,bx,bz){
+  /* true when the straight segment crosses no wall tile; wall boxes
+     shrink a touch so grazing a corner still counts as clear */
+  var half=TILE/2-0.02,dx=bx-ax,dz=bz-az;
+  var tx0=worldToTile(Math.min(ax,bx),0).x-1,
+      tx1=worldToTile(Math.max(ax,bx),0).x+1;
+  var tz0=worldToTile(0,Math.min(az,bz)).z-1,
+      tz1=worldToTile(0,Math.max(az,bz)).z+1;
+  for(var tz=tz0;tz<=tz1;tz++)for(var tx=tx0;tx<=tx1;tx++){
+    if(isFloor(tx,tz))continue;
+    var c=tileToWorld(tx,tz),t0=0,t1=1,ta,tb;
+    if(Math.abs(dx)<1e-9){if(ax<c.x-half||ax>c.x+half)continue}
+    else{ta=(c.x-half-ax)/dx;tb=(c.x+half-ax)/dx;
+      if(ta>tb){var s=ta;ta=tb;tb=s}
+      t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)continue}
+    if(Math.abs(dz)<1e-9){if(az<c.z-half||az>c.z+half)continue}
+    else{ta=(c.z-half-az)/dz;tb=(c.z+half-az)/dz;
+      if(ta>tb){var s2=ta;ta=tb;tb=s2}
+      t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)continue}
+    return false; /* segment passes through this wall tile */
+  }
+  return true;
+}
+function hunterApproachPoint(hearing,hiddenQuiet,inAlcove){
+  if(hiddenQuiet||inAlcove)return null;   /* hiding spots stay safe */
+  if(!hearing&&!hunterState.lastHeard)return null;
+  var p=hunterState.lastHeardPos;
+  if(!p)return null;
+  if(Math.hypot(p.x-hunterState.x,p.z-hunterState.z)>TILE*1.6)
+    return null;                          /* still pathing tile to tile */
+  if(!segmentClear(hunterState.x,hunterState.z,p.x,p.z))return null;
+  return p;
+}
+function hunterApproachStep(p,step){
+  /* move straight at the heard spot, sliding along walls; returns
+     the distance still to go. Radius 0.30 < the player's 0.34, so
+     any spot the player's centre fit into, the hunter's can too. */
+  var dx=p.x-hunterState.x,dz=p.z-hunterState.z;
+  var len=Math.hypot(dx,dz);
+  if(len<0.001||step<=0)return len;
+  var move=Math.min(len,step),mx=dx/len*move,mz=dz/len*move;
+  var ox=hunterState.x,oz=hunterState.z;
+  if(!collides(hunterState.x+mx,hunterState.z,0.30))hunterState.x+=mx;
+  if(!collides(hunterState.x,hunterState.z+mz,0.30))hunterState.z+=mz;
+  if(hunterState.x===ox&&hunterState.z===oz){
+    /* wedged on a corner the axis moves cannot round: go diagonal,
+       squeezing slimmer if needed — the segment itself is clear */
+    if(!collides(ox+mx,oz+mz,0.30)){hunterState.x=ox+mx;hunterState.z=oz+mz}
+    else if(!collides(ox+mx,oz+mz,0.18)){hunterState.x=ox+mx;hunterState.z=oz+mz}
+  }
+  hunterState.heading=Math.atan2(dx,dz);
+  return Math.hypot(p.x-hunterState.x,p.z-hunterState.z);
+}
+function hunterCatchDist(px,pz,prevX,prevZ){
+  /* swept: closest the hunter's centre came to the player this
+     frame, so a fast lunge cannot step over the catch radius */
+  var dx=hunterState.x-prevX,dz=hunterState.z-prevZ;
+  var len2=dx*dx+dz*dz,t=0;
+  if(len2>0)t=clamp(((px-prevX)*dx+(pz-prevZ)*dz)/len2,0,1);
+  return Math.hypot(px-(prevX+dx*t),pz-(prevZ+dz*t));
+}
+function hunterCanCatch(px,pz,prevX,prevZ,catchR){
+  return hunterCatchDist(px,pz,prevX,prevZ)<catchR&&
+    segmentClear(hunterState.x,hunterState.z,px,pz);
+}
+/*HUNTER-APPROACH-END*/
 function hunterSetTarget(tx,tz){
   /* blind fairness: a quiet player behind a dead-end curtain is
      never pathfound to — it can only check the entrance */
@@ -4891,6 +4974,7 @@ function hunterSetTarget(tx,tz){
     hunterState.target={x:tx,z:tz}}
 }
 function updateHunter(dt){
+  var prevHX=hunterState.x,prevHZ=hunterState.z; /* for the swept catch */
   var ht=worldToTile(hunterState.x,hunterState.z);
   var pt=worldToTile(player.x,player.z);
   var inAlcove=pt.x===alcoveTile.x&&pt.z===alcoveTile.z&&crouchEff&&player.speedNow<0.2;
@@ -4950,7 +5034,8 @@ function updateHunter(dt){
     if(hunterState.curtainPauseT<=0&&!hearing){
       /* satisfied there is nothing here, it moves on — your window */
       hunterState.curtainPauseCd=11;
-      hunterState.lastHeard=null;hunterState.searchLeft=0;
+      hunterState.lastHeard=null;hunterState.lastHeardPos=null;
+      hunterState.searchLeft=0;
       var awayDists=bfsDist(ht.x,ht.z);
       for(var at=0;at<24;at++){
         var away=allFloor[Math.floor(Math.random()*allFloor.length)];
@@ -5017,9 +5102,15 @@ function updateHunter(dt){
        go quiet and move, and it searches an empty hallway */
     hunterState.hearT=0.6;
     hunterState.lastHeard={x:pt.x,z:pt.z};
+    /* the exact spot the sound came from: the final approach aims
+       here, so hugging a wall or a corner is no shelter */
+    hunterState.lastHeardPos={x:player.x,z:player.z};
     hunterState.searchLeft=2;
     hunterSetTarget(pt.x,pt.z);
   }
+  var approachPt=hunterApproachPoint(hearing,hiddenQuiet,inAlcove);
+  hunterState.approaching=!!approachPt;
+  if(approachPt)hunterState.wallTarget=0; /* drops off the wall to lunge */
   /* ---- crawl state: upright and listening when calm; drops to
      all fours when it hears you loud or is actively hunting ---- */
   var dNear=Math.hypot(player.x-hunterState.x,player.z-hunterState.z);
@@ -5051,7 +5142,7 @@ function updateHunter(dt){
     if(hunterState.wallTarget>0){
       hunterState.wallTarget=0;                     /* drop back to the floor */
       hunterState.wallT=2.2+Math.random()*2.5;
-    }else if(crawling&&speed0moving()&&(wallBeside(1)||wallBeside(-1))&&Math.random()<0.75){
+    }else if(crawling&&!approachPt&&speed0moving()&&(wallBeside(1)||wallBeside(-1))&&Math.random()<0.75){
       var sides=[];
       if(wallBeside(1))sides.push(1);
       if(wallBeside(-1))sides.push(-1);
@@ -5078,11 +5169,22 @@ function updateHunter(dt){
   hunterState.speedNow=speed;
 
   var arrived=!hunterState.path.length||hunterState.pathI>=hunterState.path.length;
-  if(arrived){
-    if(hunterState.lastHeard&&!hearing){
+  if(approachPt&&speed>0){
+    /* final approach: leave the tile centres and come straight for
+       the heard spot — wall, corner and dead end included */
+    var aJerk=hunterState.burstT>0?(Math.sin(elapsed*19)>0?1.3:0.45):1;
+    var aRemain=hunterApproachStep(approachPt,speed*aJerk*dt);
+    hunterState.movePhase+=dt*speed*aJerk*(crawling?4.6:(hearing?3.8:2.6));
+    if(aRemain<0.12&&!hearing){
+      /* reached the spot and found nothing: sniff, then search on */
+      hunterState.lastHeard=null;hunterState.lastHeardPos=null;
+      hunterState.wanderT=Math.max(hunterState.wanderT,1.4);
+    }
+  }else if(arrived){
+    if(hunterState.lastHeard&&!hearing&&!approachPt){
       var lt=hunterState.lastHeard;
       if(ht.x===lt.x&&ht.z===lt.z){
-        hunterState.lastHeard=null;
+        hunterState.lastHeard=null;hunterState.lastHeardPos=null;
         hunterState.wanderT=Math.max(hunterState.wanderT,1.4); /* sniff the empty spot */
       }
     }
@@ -5325,11 +5427,15 @@ function updateHunter(dt){
   }
   /* caught only on actual contact — being near it while quiet is
      safe, and it cannot grab you through a curtain you hide behind
-     silently; shout behind one and it rips straight in */
+     silently; shout behind one and it rips straight in. Contact is
+     contact wall or not: the final approach above brings it within
+     reach of a wall-hugger it heard, the swept test catches a fast
+     lunge, and a wall between you always blocks the grab. */
   var catchR=0.8;
   if(playerHidden&&noise<0.38)catchR=0.34;
   else if(playerHidden&&noise>0.65)catchR=1.2;
-  if(dToPlayer<catchR&&graceT<=0)endGame(false);
+  if(graceT<=0&&hunterCanCatch(player.x,player.z,prevHX,prevHZ,catchR))
+    endGame(false);
 
   /* ---- light flicker ----
      Fixtures near the MONSTER flicker wherever it is — see lights
