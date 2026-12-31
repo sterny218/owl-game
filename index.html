@@ -2247,9 +2247,14 @@ doorGroup.traverse(function(o){o.matrixAutoUpdate=false;o.updateMatrix()});
    Open night sky, first-person owl. Flap to climb + speed up,
    tilt to bank, spread wide to glide, tuck to dive. Chase 12
    golden feathers through floating rings against the clock.
-   No monster, no noise meter. Scene is deliberately cheap:
-   instanced trees/rocks, one moon, points stars, no extra
-   lights (playerLight + pooled glow only), bloom off in VR.
+   No monster, no noise meter. Graphics pass to match the maze:
+   gradient sky dome, twinkling stars, detailed moon, cloud and
+   mist decks, snow-lit ridge silhouettes, three instanced tree
+   variants with baked moonlight, river glint, cabins, fireflies,
+   glowing mushrooms, golden rings with beads and sparkles.
+   Still VR-cheap: instancing + canvas textures + sprites/points,
+   no extra lights (cool playerLight + pooled feather glow),
+   bloom phone-only, decor sheds first at adaptive Q1/Q2.
    ================================================================ */
 /*FLIGHT-PHYSICS-BEGIN*/
 function fClamp(v,a,b){return v<a?a:(v>b?b:v)}
@@ -2319,126 +2324,883 @@ var flightGroup=new THREE.Group();
 flightGroup.visible=false;scene.add(flightGroup);
 var flightRings=[];
 var flightBeacon=null,flightFinishRing=null;
-(function buildFlightScene(){
+/* animated / sheddable flight decor (adaptive VR quality drops
+   flightDecor1 at Q1, flightDecor2 at Q2 — frame rate first) */
+var flightSky=null,flightStarMats=[],flightClouds=[],flightMist=null;
+var flightFireflies=null,flightSparkles=null;
+var flightDecor1=null,flightDecor2=null;
+var flightSceneBuilt=false;
+function buildFlightScene(){
+  if(flightSceneBuilt)return;flightSceneBuilt=true;
   var frng=mulberry32(20261231);
   var dummy=new THREE.Object3D();
-  /* forest floor far below the course */
-  var fGround=new THREE.Mesh(new THREE.CircleGeometry(430,36),
-    new THREE.MeshLambertMaterial({color:0x1d3a2c}));
+  flightDecor1=new THREE.Group();flightGroup.add(flightDecor1);
+  flightDecor2=new THREE.Group();flightGroup.add(flightDecor2);
+  /* ---- shared canvas textures (painted once, VR-cheap) ---- */
+  function softDot(inner,outer){
+    var cv=document.createElement("canvas");cv.width=cv.height=64;
+    var cx=cv.getContext("2d");
+    var g=cx.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,inner);g.addColorStop(0.4,outer);
+    g.addColorStop(1,"rgba(0,0,0,0)");
+    cx.fillStyle=g;cx.fillRect(0,0,64,64);
+    return new THREE.CanvasTexture(cv);
+  }
+  var dotTex=softDot("rgba(255,255,255,1)","rgba(255,255,255,.35)");
+  var goldGlowTex=softDot("rgba(255,236,180,1)","rgba(255,190,80,.4)");
+  function fillColor(geo,hex){
+    var col=new THREE.Color(hex),n=geo.attributes.position.count;
+    var arr=new Float32Array(n*3);
+    for(var i=0;i<n;i++){arr[i*3]=col.r;arr[i*3+1]=col.g;arr[i*3+2]=col.b}
+    geo.setAttribute("color",new THREE.BufferAttribute(arr,3));
+    return geo;
+  }
+  /* merge transformed, vertex-coloured parts into one geometry */
+  function mergeParts(parts){
+    var geos=parts.map(function(p){
+      var g=p.geo;
+      dummy.position.set(p.x||0,p.y||0,p.z||0);
+      dummy.rotation.set(p.rx||0,p.ry||0,p.rz||0);
+      dummy.scale.set(p.sx||1,p.sy||1,p.sz||1);
+      dummy.updateMatrix();g.applyMatrix4(dummy.matrix);
+      dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);
+      return fillColor(g,p.color||0xffffff);
+    });
+    if(THREE.BufferGeometryUtils&&THREE.BufferGeometryUtils.mergeGeometries)
+      return THREE.BufferGeometryUtils.mergeGeometries(geos);
+    return geos[0];
+  }
+  function instanced(geo,mat,list,parent){
+    var m=new THREE.InstancedMesh(geo,mat,list.length);
+    list.forEach(function(it,i){
+      dummy.position.set(it.x,it.y||0,it.z);
+      dummy.rotation.set(it.rx||0,it.ry||0,it.rz||0);
+      dummy.scale.set(it.sx||it.s||1,it.sy||it.s||1,it.sz||it.s||1);
+      dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);
+      if(it.tint)m.setColorAt(i,new THREE.Color(it.tint));
+    });
+    dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);
+    if(m.instanceColor)m.instanceColor.needsUpdate=true;
+    (parent||flightGroup).add(m);
+    return m;
+  }
+
+  /* ================= SKY =================
+     Gradient dome + twinkling star layers + detailed moon ride
+     in flightSky, which follows the player so they read as
+     infinitely far. All fog-free, depth-write off. */
+  flightSky=new THREE.Group();flightGroup.add(flightSky);
+  var skyTex=(function(){
+    var cv=document.createElement("canvas");cv.width=1024;cv.height=512;
+    var c=cv.getContext("2d");
+    var g=c.createLinearGradient(0,0,0,512);
+    g.addColorStop(0,"#030612");g.addColorStop(0.34,"#081426");
+    g.addColorStop(0.58,"#0e2440");g.addColorStop(0.76,"#173a56");
+    g.addColorStop(0.88,"#24506a");g.addColorStop(0.94,"#3a5a63");
+    g.addColorStop(0.97,"#5c5a4a");g.addColorStop(1,"#0c1a1e");
+    c.fillStyle=g;c.fillRect(0,0,1024,512);
+    /* faint nebula washes */
+    for(var i=0;i<26;i++){
+      var x=frng()*1024,y=frng()*300,r=60+frng()*190;
+      var rg=c.createRadialGradient(x,y,0,x,y,r);
+      var hue=["rgba(90,80,160,","rgba(40,110,140,","rgba(60,70,150,"][i%3];
+      rg.addColorStop(0,hue+"0.10)");rg.addColorStop(1,hue+"0)");
+      c.fillStyle=rg;c.fillRect(x-r,y-r,r*2,r*2);
+    }
+    /* milky-way band: soft diagonal streak + dense speckles */
+    c.save();c.translate(512,150);c.rotate(-0.42);
+    var mg=c.createLinearGradient(0,-70,0,70);
+    mg.addColorStop(0,"rgba(190,205,240,0)");
+    mg.addColorStop(0.5,"rgba(190,205,240,.13)");
+    mg.addColorStop(1,"rgba(190,205,240,0)");
+    c.fillStyle=mg;c.fillRect(-640,-70,1280,140);
+    for(var s=0;s<900;s++){
+      var sx=(frng()-0.5)*1240,sy=(frng()+frng()-1)*52;
+      c.fillStyle="rgba(230,238,255,"+(0.25+frng()*0.6)+")";
+      c.fillRect(sx,sy,1.4,1.4);
+    }
+    c.restore();
+    var t=new THREE.CanvasTexture(cv);
+    t.colorSpace=THREE.SRGBColorSpace;return t;
+  })();
+  var skyDome=new THREE.Mesh(new THREE.SphereGeometry(450,28,18),
+    new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,
+      fog:false,depthWrite:false}));
+  skyDome.position.y=8;skyDome.renderOrder=-2;skyDome.frustumCulled=false;
+  flightSky.add(skyDome);
+  /* three star layers, vertex-coloured, opacity-twinkle */
+  function starLayer(n,size,opacity,band){
+    var pos=new Float32Array(n*3),col=new Float32Array(n*3);
+    var tints=[[1,1,1],[0.78,0.86,1],[1,0.9,0.72],[0.85,0.95,1]];
+    for(var i=0;i<n;i++){
+      var a=frng()*Math.PI*2;
+      var el=band?0.5+(frng()+frng()-1)*0.34:Math.asin(frng()*0.96);
+      if(band)a=2.25+(frng()-0.5)*2.5;
+      var r=425;
+      pos[i*3]=Math.cos(a)*Math.cos(el)*r;
+      pos[i*3+1]=Math.sin(el)*r+6;
+      pos[i*3+2]=Math.sin(a)*Math.cos(el)*r;
+      var tc=tints[Math.floor(frng()*tints.length)];
+      var b=0.55+frng()*0.45;
+      col[i*3]=tc[0]*b;col[i*3+1]=tc[1]*b;col[i*3+2]=tc[2]*b;
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+    var mat=new THREE.PointsMaterial({size:size,map:dotTex,
+      transparent:true,opacity:opacity,depthWrite:false,fog:false,
+      vertexColors:true,blending:THREE.AdditiveBlending});
+    var pts=new THREE.Points(geo,mat);
+    pts.frustumCulled=false;pts.renderOrder=-1;
+    flightSky.add(pts);
+    flightStarMats.push({mat:mat,base:opacity,phase:frng()*9,
+      speed:0.7+frng()*1.1});
+  }
+  starLayer(950,1.75,0.95,false);
+  starLayer(300,3.0,1.0,false);
+  starLayer(750,1.3,0.68,true);
+  /* detailed moon: maria, craters, limb + terminator shading */
+  var moonTex=(function(){
+    var cv=document.createElement("canvas");cv.width=cv.height=256;
+    var c=cv.getContext("2d");
+    var g=c.createRadialGradient(104,100,20,128,128,150);
+    g.addColorStop(0,"#fdf8e8");g.addColorStop(0.72,"#efe6cc");
+    g.addColorStop(0.94,"#cfc4a4");g.addColorStop(1,"#a99e80");
+    c.fillStyle=g;c.fillRect(0,0,256,256);
+    /* maria */
+    for(var i=0;i<17;i++){
+      var x=40+frng()*160,y=36+frng()*170,r=14+frng()*42;
+      var rg=c.createRadialGradient(x,y,0,x,y,r);
+      rg.addColorStop(0,"rgba(122,128,140,.5)");
+      rg.addColorStop(1,"rgba(122,128,140,0)");
+      c.fillStyle=rg;c.beginPath();c.arc(x,y,r,0,7);c.fill();
+    }
+    /* craters: dark bowl + lit rim */
+    for(var k=0;k<70;k++){
+      var cx2=18+frng()*220,cy2=18+frng()*220,cr=2+frng()*9;
+      c.strokeStyle="rgba(110,104,86,.55)";c.lineWidth=1.4;
+      c.beginPath();c.arc(cx2,cy2,cr,0,7);c.stroke();
+      c.fillStyle="rgba(140,134,112,.35)";
+      c.beginPath();c.arc(cx2,cy2,cr*0.8,0,7);c.fill();
+      c.strokeStyle="rgba(255,252,240,.7)";
+      c.beginPath();c.arc(cx2,cy2,cr,Math.PI*0.7,Math.PI*1.5);c.stroke();
+    }
+    /* terminator shadow creeping from the right */
+    var tg=c.createLinearGradient(150,0,256,0);
+    tg.addColorStop(0,"rgba(30,36,60,0)");
+    tg.addColorStop(1,"rgba(30,36,60,.42)");
+    c.fillStyle=tg;c.fillRect(0,0,256,256);
+    var t=new THREE.CanvasTexture(cv);
+    t.colorSpace=THREE.SRGBColorSpace;return t;
+  })();
+  var moon=new THREE.Mesh(new THREE.CircleGeometry(34,40),
+    new THREE.MeshBasicMaterial({map:moonTex,fog:false}));
+  moon.position.set(-165,172,-385);flightSky.add(moon);
+  [[215,0.34],[118,0.5]].forEach(function(h){
+    var halo=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:softDot("rgba(245,240,214,.9)","rgba(210,220,245,.35)"),
+      transparent:true,opacity:h[1],blending:THREE.AdditiveBlending,
+      depthWrite:false,fog:false}));
+    halo.scale.set(h[0],h[0],1);halo.position.copy(moon.position);
+    flightSky.add(halo);
+  });
+
+  /* soft cloud decks: merged horizontal puff planes, slow drift */
+  var cloudTex=(function(){
+    var cv=document.createElement("canvas");cv.width=cv.height=256;
+    var c=cv.getContext("2d");
+    for(var i=0;i<34;i++){
+      var x=40+frng()*176,y=88+frng()*80,r=22+frng()*52;
+      var rg=c.createRadialGradient(x,y,0,x,y,r);
+      rg.addColorStop(0,"rgba(255,255,255,.34)");
+      rg.addColorStop(1,"rgba(255,255,255,0)");
+      c.fillStyle=rg;c.beginPath();c.arc(x,y,r,0,7);c.fill();
+    }
+    c.globalCompositeOperation="destination-in";
+    var mask=c.createRadialGradient(128,128,30,128,128,128);
+    mask.addColorStop(0,"rgba(0,0,0,1)");
+    mask.addColorStop(0.62,"rgba(0,0,0,.85)");
+    mask.addColorStop(1,"rgba(0,0,0,0)");
+    c.fillStyle=mask;c.fillRect(0,0,256,256);
+    c.globalCompositeOperation="source-over";
+    var t=new THREE.CanvasTexture(cv);return t;
+  })();
+  function cloudDeck(n,yMin,yMax,sMin,sMax,opacity,color,parent){
+    var geos=[];
+    for(var i=0;i<n;i++){
+      var s=sMin+frng()*(sMax-sMin);
+      var g=new THREE.PlaneGeometry(s,s*0.62);
+      dummy.position.set((frng()-0.5)*460,yMin+frng()*(yMax-yMin),
+        60-frng()*560);
+      dummy.rotation.set(-Math.PI/2,0,frng()*Math.PI);
+      dummy.scale.set(1,1,1);dummy.updateMatrix();
+      g.applyMatrix4(dummy.matrix);geos.push(g);
+    }
+    dummy.rotation.set(0,0,0);
+    var merged=(THREE.BufferGeometryUtils&&
+      THREE.BufferGeometryUtils.mergeGeometries)?
+      THREE.BufferGeometryUtils.mergeGeometries(geos):geos[0];
+    var tex=cloudTex.clone();tex.needsUpdate=true;
+    tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+    var mesh=new THREE.Mesh(merged,new THREE.MeshBasicMaterial({
+      map:tex,transparent:true,opacity:opacity,color:color,
+      depthWrite:false,side:THREE.DoubleSide,fog:false}));
+    mesh.renderOrder=2;mesh.frustumCulled=false;
+    parent.add(mesh);
+    flightClouds.push({mesh:mesh,tex:tex,baseX:0,
+      drift:0.004+frng()*0.005,phase:frng()*9});
+    return mesh;
+  }
+  cloudDeck(15,78,108,90,190,0.36,0x8298ba,flightDecor2);
+  cloudDeck(11,64,82,60,120,0.24,0x93a9c6,flightDecor1);
+
+  /* ================= DISTANT RIDGES =================
+     Jagged silhouette layers with snow-lit peaks; fog does the
+     depth grading. One draw call each. */
+  function ridge(len,hMax,seed,low,high,snow){
+    var rr=mulberry32(seed),seg=110;
+    var pos=[],col=[],idx=[];
+    var cLow=new THREE.Color(low),cHigh=new THREE.Color(high),
+        cSnow=new THREE.Color(snow),tmp=new THREE.Color();
+    var peaks=[];
+    for(var i=0;i<=seg;i++){
+      var f=i/seg;
+      var h=hMax*(0.34+0.66*Math.abs(Math.sin(f*9.1+seed)+
+        0.55*Math.sin(f*23.7+seed*2)+0.3*(rr()-0.5)) /1.55);
+      peaks.push(h);
+    }
+    for(var j=0;j<=seg;j++){
+      var x=(j/seg-0.5)*len,h2=peaks[j];
+      pos.push(x,-6,0,x,h2,0);
+      tmp.copy(cLow);col.push(tmp.r,tmp.g,tmp.b);
+      var hf=h2/hMax;
+      tmp.copy(cHigh).lerp(cSnow,Math.max(0,(hf-0.62)/0.38)*0.85);
+      col.push(tmp.r,tmp.g,tmp.b);
+      if(j<seg){
+        var a=j*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);
+      }
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",
+      new THREE.BufferAttribute(new Float32Array(pos),3));
+    geo.setAttribute("color",
+      new THREE.BufferAttribute(new Float32Array(col),3));
+    geo.setIndex(idx);
+    var mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
+      vertexColors:true,side:THREE.DoubleSide}));
+    mesh.frustumCulled=false;
+    flightGroup.add(mesh);
+    return mesh;
+  }
+  var rFar=ridge(980,118,71,0x14263e,0x2c4a68,0xaec6dc);
+  rFar.position.set(0,0,-540);
+  var rNear=ridge(860,74,137,0x0e1e30,0x1e3a52,0x8fb0c8);
+  rNear.position.set(-40,0,-462);
+  var rBack=ridge(900,88,211,0x102136,0x24425e,0x9db8d0);
+  rBack.position.set(0,0,196);rBack.rotation.y=Math.PI;
+  var rLeft=ridge(880,82,307,0x0f2034,0x213e58,0x96b2cc);
+  rLeft.position.set(-272,0,-175);rLeft.rotation.y=Math.PI/2;
+  var rRight=ridge(880,92,401,0x0f2034,0x24425e,0x9db8d0);
+  rRight.position.set(272,0,-175);rRight.rotation.y=-Math.PI/2;
+
+  /* ================= FOREST FLOOR ================= */
+  var groundTex=makeTex(function(c,s){
+    c.fillStyle="#16281e";c.fillRect(0,0,s,s);
+    for(var i=0;i<240;i++){
+      var x=frng()*s,y=frng()*s,r=14+frng()*70;
+      var rg=c.createRadialGradient(x,y,0,x,y,r);
+      var tone=["rgba(38,74,46,","rgba(22,48,34,","rgba(52,86,52,",
+        "rgba(16,34,30,","rgba(66,84,44,"][i%5];
+      rg.addColorStop(0,tone+"0.5)");rg.addColorStop(1,tone+"0)");
+      c.fillStyle=rg;c.beginPath();c.arc(x,y,r,0,7);c.fill();
+    }
+    speck(c,s,900,["#2c5a3a","#1c3d2a","#3d6b42","#12261c","#4a6b3a"],
+      0.8,2.6);
+    stainBlobs(c,s,10,["#0e2018","#24402c"],16,52,0.35);
+  });
+  groundTex.repeat.set(26,26);
+  var fGround=new THREE.Mesh(new THREE.PlaneGeometry(940,940),
+    new THREE.MeshLambertMaterial({map:groundTex,
+      emissive:0x0c1e14,emissiveIntensity:0.65}));
   fGround.rotation.x=-Math.PI/2;fGround.position.set(0,0,-175);
   flightGroup.add(fGround);
-  /* instanced pines: two draw calls for the whole forest */
-  var NT=240;
-  var trunkInst=new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.32,0.5,3.2,6),
-    new THREE.MeshLambertMaterial({color:0x3a2a1c}),NT);
-  var pineInst=new THREE.InstancedMesh(
-    new THREE.ConeGeometry(2.4,8.5,7),
-    new THREE.MeshLambertMaterial({color:0x2a5a42,
-      emissive:0x0d2a1a,emissiveIntensity:0.75}),NT);
-  for(var i=0;i<NT;i++){
-    var tx=(frng()-0.5)*260,tz=36-frng()*440;
-    if(Math.abs(tx)<9&&tz>-40)tx+=tx<0?-14:14; /* keep perch clear */
-    var sc=0.75+frng()*1.15;
-    dummy.position.set(tx,1.6*sc,tz);dummy.rotation.set(0,frng()*6.28,0);
-    dummy.scale.setScalar(sc);dummy.updateMatrix();
-    trunkInst.setMatrixAt(i,dummy.matrix);
-    dummy.position.y=(3.2+4.25)*sc;dummy.updateMatrix();
-    pineInst.setMatrixAt(i,dummy.matrix);
+
+  /* winding river catching the moonlight, east of the course */
+  function riverX(z){return 40+Math.sin(z*0.012)*17+Math.sin(z*0.031)*6}
+  function ribbon(width,y,color,opacity,additive){
+    var pos=[],idx=[],steps=64;
+    for(var i=0;i<=steps;i++){
+      var z=70-(i/steps)*560,x=riverX(z);
+      pos.push(x-width/2,y,z,x+width/2,y,z);
+      if(i<steps){var a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",
+      new THREE.BufferAttribute(new Float32Array(pos),3));
+    geo.setIndex(idx);
+    var mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
+      color:color,transparent:true,opacity:opacity,depthWrite:false,
+      blending:additive?THREE.AdditiveBlending:THREE.NormalBlending}));
+    mesh.renderOrder=1;mesh.frustumCulled=false;
+    flightGroup.add(mesh);
+    return mesh;
   }
-  dummy.scale.setScalar(1);
-  flightGroup.add(trunkInst);flightGroup.add(pineInst);
-  /* instanced rocks */
-  var NR=56;
-  var rockInst=new THREE.InstancedMesh(
-    new THREE.DodecahedronGeometry(1.5,0),
-    new THREE.MeshLambertMaterial({color:0x39424f}),NR);
-  for(var r=0;r<NR;r++){
-    var rs=0.5+frng()*1.7;
-    dummy.position.set((frng()-0.5)*240,0.4*rs,30-frng()*430);
-    dummy.rotation.set(frng()*3,frng()*3,frng()*3);
-    dummy.scale.setScalar(rs);dummy.updateMatrix();
-    rockInst.setMatrixAt(r,dummy.matrix);
+  ribbon(8.5,0.05,0x1d4258,0.92,false);
+  ribbon(3.4,0.09,0x8fc4e2,0.32,true);
+  /* sparkle glints on the water */
+  (function(){
+    var n=170,pos=new Float32Array(n*3);
+    for(var i=0;i<n;i++){
+      var z=60-frng()*540;
+      pos[i*3]=riverX(z)+(frng()-0.5)*5.5;
+      pos[i*3+1]=0.22;pos[i*3+2]=z;
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    var pts=new THREE.Points(geo,new THREE.PointsMaterial({
+      size:0.85,map:dotTex,transparent:true,opacity:0.75,
+      color:0xcfe8ff,depthWrite:false,
+      blending:THREE.AdditiveBlending}));
+    pts.renderOrder=2;flightDecor2.add(pts);
+  })();
+
+  /* meadow clearings + a few cabins with lit windows */
+  var clearTex=softDot("rgba(255,255,255,.85)","rgba(255,255,255,.4)");
+  var clearGeo=new THREE.CircleGeometry(1,20);clearGeo.rotateX(-Math.PI/2);
+  var clearings=[];
+  for(var ci=0;ci<16;ci++){
+    var cx3=(frng()-0.5)*300,cz3=30-frng()*470;
+    if(Math.abs(cx3-riverX(cz3))<16)cx3-=34;
+    clearings.push({x:cx3,z:cz3,y:0.04,s:9+frng()*15,
+      tint:[0x2e5230,0x3a5c34,0x274a34,0x44582e][ci%4]});
   }
-  dummy.scale.setScalar(1);dummy.rotation.set(0,0,0);
-  flightGroup.add(rockInst);
-  /* stars over the whole course */
-  var NS=650,spos=new Float32Array(NS*3);
-  for(var si=0;si<NS;si++){
-    spos[si*3]=(frng()-0.5)*560;
-    spos[si*3+1]=42+frng()*150;
-    spos[si*3+2]=60-frng()*560;
+  var clearMesh=instanced(clearGeo,new THREE.MeshBasicMaterial({
+    map:clearTex,transparent:true,opacity:0.5,depthWrite:false}),
+    clearings,flightGroup);
+  clearMesh.renderOrder=1;
+  var cabinTex=makeTex(function(c,s){
+    c.fillStyle="#3d2c1e";c.fillRect(0,0,s,s);
+    for(var i=0;i<7;i++){
+      c.fillStyle=i%2?"#463423":"#372818";
+      c.fillRect(0,i*s/7,s,s/7-3);
+      woodGrain(c,0,i*s/7,s,s/7,"#241708",false,12);
+    }
+    /* two warm windows + door */
+    [[0.16,0.34],[0.62,0.34]].forEach(function(w){
+      c.fillStyle="#2a1c10";c.fillRect(w[0]*s-6,w[1]*s-6,s*0.2+12,s*0.26+12);
+      var wg=c.createLinearGradient(0,w[1]*s,0,(w[1]+0.26)*s);
+      wg.addColorStop(0,"#ffe9b0");wg.addColorStop(1,"#e89a3e");
+      c.fillStyle=wg;c.fillRect(w[0]*s,w[1]*s,s*0.2,s*0.26);
+      c.fillStyle="#2a1c10";
+      c.fillRect(w[0]*s+s*0.09,w[1]*s,5,s*0.26);
+      c.fillRect(w[0]*s,w[1]*s+s*0.12,s*0.2,5);
+    });
+    c.fillStyle="#241708";c.fillRect(s*0.42,s*0.52,s*0.16,s*0.48);
+  });
+  var cabinWinTex=makeTex(function(c,s){
+    c.fillStyle="#000000";c.fillRect(0,0,s,s);
+    c.fillStyle="#ffb45e";
+    c.fillRect(s*0.16,s*0.34,s*0.2,s*0.26);
+    c.fillRect(s*0.62,s*0.34,s*0.2,s*0.26);
+  });
+  var cabinSpots=clearings.slice(0,9).map(function(cl,i){
+    return{x:cl.x+(frng()-0.5)*6,z:cl.z+(frng()-0.5)*6,
+      ry:frng()*Math.PI*2,s:0.9+frng()*0.5};
+  });
+  var cabinBodyGeo=new THREE.BoxGeometry(3.4,2.3,2.8);
+  cabinBodyGeo.translate(0,1.15,0);
+  instanced(cabinBodyGeo,new THREE.MeshLambertMaterial({map:cabinTex,
+    emissive:0xffffff,emissiveMap:cabinWinTex,emissiveIntensity:0.85}),
+    cabinSpots,flightGroup);
+  var cabinRoofGeo=new THREE.ConeGeometry(2.9,1.7,4);
+  cabinRoofGeo.rotateY(Math.PI/4);cabinRoofGeo.translate(0,3.15,0);
+  instanced(cabinRoofGeo,new THREE.MeshLambertMaterial({color:0x2c2430,
+    flatShading:true}),cabinSpots,flightGroup);
+  /* warm glow dots over the cabins */
+  (function(){
+    var pos=new Float32Array(cabinSpots.length*3);
+    cabinSpots.forEach(function(cp,i){
+      pos[i*3]=cp.x;pos[i*3+1]=1.6*cp.s;pos[i*3+2]=cp.z;
+    });
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    var pts=new THREE.Points(geo,new THREE.PointsMaterial({
+      size:3.2,map:goldGlowTex,transparent:true,opacity:0.55,
+      color:0xffc478,depthWrite:false,
+      blending:THREE.AdditiveBlending}));
+    pts.renderOrder=2;flightDecor2.add(pts);
+  })();
+
+  /* ================= TREES =================
+     Three instanced variants with moonlit tier shading baked
+     into vertex colours + per-instance tint variation. */
+  var treeMat=new THREE.MeshLambertMaterial({vertexColors:true,
+    flatShading:true,emissive:0x0d2016,emissiveIntensity:0.55});
+  var pineGeo=mergeParts([
+    {geo:new THREE.CylinderGeometry(0.22,0.4,2.6,6),y:1.3,color:0x4a3524},
+    {geo:new THREE.ConeGeometry(2.55,4.6,7),y:4.2,color:0x1d4530},
+    {geo:new THREE.ConeGeometry(1.92,4.0,7),y:6.6,color:0x26543a},
+    {geo:new THREE.ConeGeometry(1.28,3.4,7),y:8.9,color:0x2f6647},
+    {geo:new THREE.ConeGeometry(0.58,1.9,7),y:10.9,color:0x3d7f57}]);
+  var spruceGeo=mergeParts([
+    {geo:new THREE.CylinderGeometry(0.18,0.32,2.2,6),y:1.1,color:0x3e2d20},
+    {geo:new THREE.ConeGeometry(1.55,5.0,7),y:4.6,color:0x1b3f3a},
+    {geo:new THREE.ConeGeometry(1.18,4.4,7),y:7.4,color:0x23504a},
+    {geo:new THREE.ConeGeometry(0.78,3.6,7),y:10.0,color:0x2c6258},
+    {geo:new THREE.ConeGeometry(0.4,1.7,7),y:12.2,color:0x38766a}]);
+  var broadGeo=mergeParts([
+    {geo:new THREE.CylinderGeometry(0.26,0.46,3.6,6),y:1.8,color:0x503a28},
+    {geo:new THREE.SphereGeometry(2.35,8,6),y:5.6,sy:0.82,color:0x2a5232},
+    {geo:new THREE.SphereGeometry(1.7,8,6),x:1.25,y:6.9,z:0.4,sy:0.85,
+      color:0x356540},
+    {geo:new THREE.SphereGeometry(1.5,8,6),x:-1.35,y:6.6,z:-0.35,sy:0.85,
+      color:0x2f5c3a},
+    {geo:new THREE.SphereGeometry(1.42,8,6),y:8.3,sy:0.8,color:0x3f754a}]);
+  var treeTints=[0xffffff,0xd8e8d0,0xb8d0c0,0xe8f0da,0xc4dcc8,0xaec8b4];
+  function treeSpots(n){
+    var list=[],guard=0;
+    while(list.length<n&&guard++<n*30){
+      var tx=(frng()+frng()-1)*165,tz=42-frng()*512;
+      if(Math.abs(tx-riverX(tz))<8.5)continue;
+      if(Math.hypot(tx,tz-4)<11)continue; /* perch clearing */
+      var sc=0.72+frng()*0.85;
+      /* keep treetops below the low rings near the course line */
+      for(var k=0;k<FLIGHT_COURSE.length;k++){
+        var cp=FLIGHT_COURSE[k];
+        if(Math.hypot(tx-cp.x,tz-cp.z)<13)sc=Math.min(sc,1.02);
+      }
+      list.push({x:tx,z:tz,ry:frng()*Math.PI*2,s:sc,
+        tint:treeTints[Math.floor(frng()*treeTints.length)]});
+    }
+    return list;
   }
-  var sg=new THREE.BufferGeometry();
-  sg.setAttribute("position",new THREE.BufferAttribute(spos,3));
-  flightGroup.add(new THREE.Points(sg,new THREE.PointsMaterial({
-    size:1.15,color:0xcdd9ff,transparent:true,opacity:0.9,
-    depthWrite:false})));
-  /* moon + halo, high over the finish */
-  var moon=new THREE.Mesh(new THREE.CircleGeometry(17,28),
-    new THREE.MeshBasicMaterial({color:0xf2ecd8,fog:false}));
-  moon.position.set(-95,92,-430);flightGroup.add(moon);
-  var cv=document.createElement("canvas");cv.width=cv.height=128;
-  var cx=cv.getContext("2d");
-  var grad=cx.createRadialGradient(64,64,8,64,64,64);
-  grad.addColorStop(0,"rgba(240,236,210,.55)");
-  grad.addColorStop(1,"rgba(240,236,210,0)");
-  cx.fillStyle=grad;cx.fillRect(0,0,128,128);
-  var halo=new THREE.Sprite(new THREE.SpriteMaterial({
-    map:new THREE.CanvasTexture(cv),transparent:true,
-    blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
-  halo.scale.set(95,95,1);halo.position.copy(moon.position);
-  flightGroup.add(halo);
-  /* the perch: a broad branch on a tall pine */
-  var perchTrunk=new THREE.Mesh(new THREE.CylinderGeometry(0.85,1.35,19,9),
-    new THREE.MeshLambertMaterial({color:0x4a3520}));
+  var pineSpots=treeSpots(240),spruceSpots=treeSpots(200),
+      broadSpots=treeSpots(135);
+  /* hero pines framing the perch and the finish arch */
+  [[-10,12,2.1],[11,14,2.3],[-9,-6,1.9],[13,-2,1.8],
+   [FLIGHT_FINISH.x-11,FLIGHT_FINISH.z-9,2.4],
+   [FLIGHT_FINISH.x+11,FLIGHT_FINISH.z-9,2.2],
+   [FLIGHT_FINISH.x-14,FLIGHT_FINISH.z+4,2.0],
+   [FLIGHT_FINISH.x+15,FLIGHT_FINISH.z+2,2.1]].forEach(function(h){
+    pineSpots.push({x:h[0],z:h[1],ry:frng()*6.28,s:h[2],tint:0xe8f0da});
+  });
+  instanced(pineGeo,treeMat,pineSpots,flightGroup);
+  instanced(spruceGeo,treeMat,spruceSpots,flightGroup);
+  instanced(broadGeo,treeMat,broadSpots,flightGroup);
+  /* soft contact shadow under every tree, one instanced draw */
+  var shadowSpots=pineSpots.concat(spruceSpots,broadSpots).map(
+    function(t){return{x:t.x+1.2,z:t.z+0.6,y:0.03,s:3.1*t.s}});
+  var shadowMesh=instanced(clearGeo,new THREE.MeshBasicMaterial({
+    map:clearTex,color:0x04100a,transparent:true,opacity:0.42,
+    depthWrite:false}),shadowSpots,flightGroup);
+  shadowMesh.renderOrder=1;
+  /* undergrowth bushes */
+  var bushSpots=[];
+  for(var bi=0;bi<210;bi++){
+    var bx=(frng()+frng()-1)*150,bz=38-frng()*500;
+    if(Math.abs(bx-riverX(bz))<6)continue;
+    bushSpots.push({x:bx,z:bz,y:0.5,ry:frng()*6.28,
+      s:0.7+frng()*1.5,sy:0.55+frng()*0.4,
+      tint:[0x2c5a3a,0x22482e,0x38663e,0x1e4034][bi%4]});
+  }
+  instanced(new THREE.IcosahedronGeometry(1.15,0),
+    new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true,
+      emissive:0x0a1c10,emissiveIntensity:0.45}),bushSpots,flightGroup);
+  /* glowing mushrooms in clusters along the course */
+  var shroomGeo=mergeParts([
+    {geo:new THREE.CylinderGeometry(0.07,0.11,0.42,6),y:0.21,
+      color:0x9ab8a8},
+    {geo:new THREE.SphereGeometry(0.3,8,5,0,Math.PI*2,0,Math.PI/2),
+      y:0.4,sy:0.72,color:0x8feaff}]);
+  var shroomSpots=[];
+  for(var mi=0;mi<120;mi++){
+    var anchor=FLIGHT_COURSE[Math.floor(frng()*FLIGHT_COURSE.length)];
+    shroomSpots.push({
+      x:anchor.x+(frng()-0.5)*44,z:anchor.z+(frng()-0.5)*30,
+      ry:frng()*6.28,s:0.8+frng()*1.7,
+      tint:[0xffffff,0xb8f0ff,0xd8ffe8,0xffe8b8][mi%4]});
+  }
+  instanced(shroomGeo,new THREE.MeshBasicMaterial({vertexColors:true}),
+    shroomSpots,flightDecor2);
+  /* rocks with tint variation */
+  var rockSpots=[];
+  for(var ri=0;ri<78;ri++){
+    var rs=0.5+frng()*1.9;
+    rockSpots.push({x:(frng()-0.5)*280,y:0.35*rs,z:34-frng()*490,
+      rx:frng()*3,ry:frng()*3,rz:frng()*3,s:rs,
+      tint:[0x8a94a2,0x76828f,0x9aa4ae,0x6a7684][ri%4]});
+  }
+  instanced(new THREE.DodecahedronGeometry(1.5,0),
+    new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true,
+      emissive:0x11161e,emissiveIntensity:0.5}),rockSpots,flightGroup);
+  /* fireflies drifting over the forest floor */
+  (function(){
+    var n=230,pos=new Float32Array(n*3),base=new Float32Array(n*3),
+        phase=new Float32Array(n);
+    for(var i=0;i<n;i++){
+      base[i*3]=(frng()+frng()-1)*95;
+      base[i*3+1]=1+frng()*7.5;
+      base[i*3+2]=26-frng()*440;
+      phase[i]=frng()*20;
+    }
+    pos.set(base);
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    var pts=new THREE.Points(geo,new THREE.PointsMaterial({
+      size:0.62,map:dotTex,transparent:true,opacity:0.85,
+      color:0xd8f09a,depthWrite:false,
+      blending:THREE.AdditiveBlending}));
+    pts.frustumCulled=false;pts.renderOrder=3;
+    flightDecor1.add(pts);
+    flightFireflies={points:pts,base:base,phase:phase};
+  })();
+  /* low mist sheets drifting between the trees */
+  (function(){
+    var geos=[];
+    for(var i=0;i<14;i++){
+      var s=55+frng()*85;
+      var g=new THREE.PlaneGeometry(s,s*0.55);
+      dummy.position.set((frng()-0.5)*230,4.5+frng()*5,20-frng()*450);
+      dummy.rotation.set(-Math.PI/2,0,frng()*Math.PI);
+      dummy.scale.set(1,1,1);dummy.updateMatrix();
+      g.applyMatrix4(dummy.matrix);geos.push(g);
+    }
+    dummy.rotation.set(0,0,0);
+    var merged=(THREE.BufferGeometryUtils&&
+      THREE.BufferGeometryUtils.mergeGeometries)?
+      THREE.BufferGeometryUtils.mergeGeometries(geos):geos[0];
+    var tex=cloudTex.clone();tex.needsUpdate=true;
+    tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+    flightMist=new THREE.Mesh(merged,new THREE.MeshBasicMaterial({
+      map:tex,transparent:true,opacity:0.17,color:0xb8cfe0,
+      depthWrite:false,side:THREE.DoubleSide}));
+    flightMist.renderOrder=3;flightMist.frustumCulled=false;
+    flightDecor1.add(flightMist);
+    flightClouds.push({mesh:flightMist,tex:tex,baseX:0,
+      drift:0.0022,phase:4.2});
+  })();
+
+  /* ================= THE PERCH ================= */
+  var barkTex=makeTex(function(c,s){
+    c.fillStyle="#4a3520";c.fillRect(0,0,s,s);
+    for(var i=0;i<46;i++){
+      var x=frng()*s;
+      c.strokeStyle=i%3?"rgba(30,18,8,.65)":"rgba(122,90,54,.55)";
+      c.lineWidth=2+frng()*5;c.beginPath();c.moveTo(x,0);
+      c.bezierCurveTo(x+(frng()-0.5)*22,s*0.33,x+(frng()-0.5)*22,
+        s*0.66,x+(frng()-0.5)*14,s);
+      c.stroke();
+    }
+    stainBlobs(c,s,9,["#2c1c0e","#5c452a","#33482a"],12,44,0.4);
+    speck(c,s,260,["#5c6b3a","#6b7a44"],1,3);
+  });
+  barkTex.repeat.set(2,3);
+  var barkMat=new THREE.MeshLambertMaterial({map:barkTex,
+    emissive:0x140c05,emissiveIntensity:0.5});
+  var perchTrunk=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.85,1.5,19,10),barkMat);
   perchTrunk.position.set(0,8.5,4.6);flightGroup.add(perchTrunk);
-  var branch=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.5,7.5,8),
-    new THREE.MeshLambertMaterial({color:0x543c28}));
+  /* roots flaring into the clearing */
+  for(var rti=0;rti<6;rti++){
+    var root=new THREE.Mesh(new THREE.ConeGeometry(0.34,2.6,6),barkMat);
+    var ra=rti/6*Math.PI*2;
+    root.position.set(Math.cos(ra)*1.25,0.55,4.6+Math.sin(ra)*1.25);
+    root.rotation.set(Math.sin(ra)*0.9,0,-Math.cos(ra)*0.9);
+    flightGroup.add(root);
+  }
+  var branch=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3,0.52,7.5,9),barkMat);
   branch.rotation.x=Math.PI/2-0.1;branch.position.set(0,16.9,1.2);
   flightGroup.add(branch);
-  var canopyMat=new THREE.MeshLambertMaterial({color:0x24503a,
-    emissive:0x0a2414,emissiveIntensity:0.55});
-  [[0,24,6,6.5],[-4.5,21.5,5,4.6],[4.5,22,5.5,5]].forEach(function(c){
-    var blob=new THREE.Mesh(new THREE.SphereGeometry(c[3],10,8),canopyMat);
-    blob.position.set(c[0],c[1],c[2]);blob.scale.y=0.72;
+  /* twigs off the branch */
+  [[-0.5,17.3,-0.6,0.8],[0.55,17.15,0.4,-0.7],[-0.4,17.0,2.2,0.6],
+   [0.45,17.4,3.1,-0.9]].forEach(function(tw){
+    var twig=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05,0.11,2.1,6),barkMat);
+    twig.position.set(tw[0],tw[1],tw[2]);
+    twig.rotation.set(0.5,0,tw[3]);
+    flightGroup.add(twig);
+  });
+  var canopyTex=makeTex(function(c,s){
+    c.fillStyle="#1e4630";c.fillRect(0,0,s,s);
+    speck(c,s,1500,["#2c5f40","#173824","#3a7350","#244e36","#4a8458"],
+      1.4,4.2);
+    stainBlobs(c,s,12,["#122a1c","#356648"],18,60,0.4);
+  });
+  var canopyMat=new THREE.MeshLambertMaterial({map:canopyTex,
+    flatShading:true,emissive:0x0a2414,emissiveIntensity:0.5});
+  [[0,24.5,6.5,6.5],[-4.8,21.8,5.4,4.7],[4.8,22.4,5.8,5.1],
+   [-2.6,26.5,7.5,4.2],[3,27,8,3.8]].forEach(function(cn){
+    var blob=new THREE.Mesh(new THREE.IcosahedronGeometry(cn[3],1),
+      canopyMat);
+    blob.position.set(cn[0],cn[1],cn[2]);blob.scale.y=0.72;
+    blob.rotation.y=frng()*6.28;
     flightGroup.add(blob);
   });
-  /* rings + golden feathers */
-  var ringGeo=new THREE.TorusGeometry(4.2,0.17,10,36);
+  /* hanging lantern beside the perch — warm welcome home */
+  var lantern=new THREE.Group();
+  var lCap=new THREE.Mesh(new THREE.ConeGeometry(0.3,0.26,8),
+    new THREE.MeshLambertMaterial({color:0x2c2430,flatShading:true}));
+  lCap.position.y=0.34;lantern.add(lCap);
+  var lCore=new THREE.Mesh(new THREE.SphereGeometry(0.19,12,10),
+    new THREE.MeshLambertMaterial({color:0xffc478,emissive:0xe88a2e,
+      emissiveIntensity:2.6}));
+  lCore.scale.y=1.3;lantern.add(lCore);
+  var lGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:goldGlowTex,
+    transparent:true,opacity:0.6,blending:THREE.AdditiveBlending,
+    depthWrite:false}));
+  lGlow.scale.set(3.4,3.4,1);lantern.add(lGlow);
+  var lCord=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,1.5,5),
+    barkMat);
+  lCord.position.y=1.1;lantern.add(lCord);
+  lantern.position.set(1.7,15.9,-0.9);
+  flightGroup.add(lantern);
+  /* carved owl sign on the trunk */
+  var signTex=makeTex(function(c,s){
+    c.fillStyle="#543c26";c.fillRect(0,0,s,s);
+    for(var i=0;i<4;i++){
+      c.fillStyle=i%2?"#5c452c":"#4c3620";
+      c.fillRect(0,i*s/4,s,s/4-4);
+      woodGrain(c,0,i*s/4,s,s/4,"#33200f",false,10);
+    }
+    c.save();
+    c.shadowColor="rgba(255,215,106,.95)";c.shadowBlur=16;
+    c.strokeStyle="#ffd76a";c.lineWidth=9;c.lineCap="round";
+    c.beginPath();c.arc(s/2,s*0.44,s*0.27,0,7);c.stroke();
+    c.beginPath();
+    c.moveTo(s*0.36,s*0.3);c.lineTo(s*0.3,s*0.14);
+    c.moveTo(s*0.64,s*0.3);c.lineTo(s*0.7,s*0.14);c.stroke();
+    c.fillStyle="#ffd76a";
+    c.beginPath();c.arc(s*0.42,s*0.42,s*0.045,0,7);c.fill();
+    c.beginPath();c.arc(s*0.58,s*0.42,s*0.045,0,7);c.fill();
+    c.beginPath();
+    c.moveTo(s*0.46,s*0.56);c.lineTo(s*0.54,s*0.56);c.lineTo(s/2,s*0.64);
+    c.closePath();c.fill();
+    c.restore();
+  });
+  var sign=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.15,0.09),
+    new THREE.MeshLambertMaterial({map:signTex,
+      emissive:0x33270a,emissiveIntensity:0.7}));
+  sign.position.set(0,13.6,3.55);sign.rotation.x=-0.12;
+  flightGroup.add(sign);
+
+  /* ================= RINGS + FEATHERS =================
+     Golden double torus, instanced gold beads, orbiting sparkle
+     points, bigger feathers with additive glow sprites. */
+  var ringGeo=mergeParts([
+    {geo:new THREE.TorusGeometry(4.2,0.18,10,44),color:0xffffff},
+    {geo:new THREE.TorusGeometry(3.8,0.07,8,44),color:0xffffff}]);
+  var beadSpots=[],sparkleData=[];
   FLIGHT_COURSE.forEach(function(pt,i){
-    var prev=i===0?FLIGHT_PERCH:FLIGHT_COURSE[i-1];
     var next=i<FLIGHT_COURSE.length-1?FLIGHT_COURSE[i+1]:FLIGHT_FINISH;
-    var mat=new THREE.MeshLambertMaterial({color:0x9fd8e8,
-      emissive:0x2a6a96,emissiveIntensity:1.15,
-      transparent:true,opacity:0.92});
+    var mat=new THREE.MeshLambertMaterial({color:0xd8a84e,
+      emissive:0x8a5a10,emissiveIntensity:0.95,
+      transparent:true,opacity:0.96});
     var ring=new THREE.Mesh(ringGeo,mat);
     ring.position.set(pt.x,pt.y,pt.z);
     ring.lookAt(next.x,next.y,next.z);
     flightGroup.add(ring);
-    var feather=makeFeather(0xffd76a,0xa8760e,1.7);
-    feather.position.set(pt.x,pt.y-1.25,pt.z);
+    var feather=makeFeather(0xffd76a,0xa8760e,2.05);
+    feather.position.set(pt.x,pt.y-1.5,pt.z);
+    var glow=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:goldGlowTex,transparent:true,opacity:0.5,
+      blending:THREE.AdditiveBlending,depthWrite:false}));
+    glow.scale.set(5.2,5.2,1);glow.position.y=0.68;
+    feather.add(glow);
     flightGroup.add(feather);
+    /* ring basis for beads + sparkles */
+    var u=new THREE.Vector3(1,0,0).applyQuaternion(ring.quaternion);
+    var v=new THREE.Vector3(0,1,0).applyQuaternion(ring.quaternion);
+    for(var b=0;b<12;b++){
+      var ba=b/12*Math.PI*2;
+      beadSpots.push({
+        x:pt.x+(u.x*Math.cos(ba)+v.x*Math.sin(ba))*4.2,
+        y:pt.y+(u.y*Math.cos(ba)+v.y*Math.sin(ba))*4.2,
+        z:pt.z+(u.z*Math.cos(ba)+v.z*Math.sin(ba))*4.2,s:1});
+    }
+    for(var sp=0;sp<26;sp++){
+      sparkleData.push({cx:pt.x,cy:pt.y,cz:pt.z,u:u,v:v,
+        r:3.5+frng()*1.5,a:frng()*Math.PI*2,
+        speed:(0.35+frng()*0.6)*(frng()<0.5?-1:1),wob:frng()*9});
+    }
     flightRings.push({x:pt.x,y:pt.y,z:pt.z,ring:ring,mat:mat,
-      feather:feather,state:"waiting"});
+      feather:feather,glow:glow,state:"waiting"});
   });
-  /* beacon pillar on the next feather, so the course reads far off */
+  instanced(new THREE.SphereGeometry(0.17,8,6),
+    new THREE.MeshBasicMaterial({color:0xffd76a}),beadSpots,flightGroup);
+  /* beacon pillar on the next feather: soft gradient core + halo */
+  var beaconAlpha=(function(){
+    var cv=document.createElement("canvas");cv.width=4;cv.height=128;
+    var c=cv.getContext("2d");
+    var g=c.createLinearGradient(0,0,0,128);
+    g.addColorStop(0,"#000000");g.addColorStop(0.32,"#8a8a8a");
+    g.addColorStop(0.5,"#ffffff");g.addColorStop(0.68,"#8a8a8a");
+    g.addColorStop(1,"#000000");
+    c.fillStyle=g;c.fillRect(0,0,4,128);
+    return new THREE.CanvasTexture(cv);
+  })();
   flightBeacon=new THREE.Mesh(
-    new THREE.CylinderGeometry(0.28,0.62,64,10,1,true),
+    new THREE.CylinderGeometry(0.22,0.48,72,10,1,true),
     new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,
-      opacity:0.22,blending:THREE.AdditiveBlending,depthWrite:false,
+      opacity:0.13,alphaMap:beaconAlpha,
+      blending:THREE.AdditiveBlending,depthWrite:false,
       side:THREE.DoubleSide,fog:false}));
   flightBeacon.renderOrder=3;flightGroup.add(flightBeacon);
-  /* finish arch */
-  var finMat=new THREE.MeshLambertMaterial({color:0xffd76a,
-    emissive:0xa8760e,emissiveIntensity:1.5});
-  flightFinishRing=new THREE.Mesh(new THREE.TorusGeometry(6,0.3,10,40),finMat);
-  flightFinishRing.position.set(FLIGHT_FINISH.x,FLIGHT_FINISH.y,FLIGHT_FINISH.z);
+  var beaconHalo=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.85,1.45,72,10,1,true),
+    new THREE.MeshBasicMaterial({color:0xffbe4d,transparent:true,
+      opacity:0.035,alphaMap:beaconAlpha,
+      blending:THREE.AdditiveBlending,depthWrite:false,
+      side:THREE.DoubleSide,fog:false}));
+  beaconHalo.renderOrder=3;flightBeacon.add(beaconHalo);
+
+  /* ================= FINISH ARCH =================
+     Double gold ring, orbiting lanterns, stone pillars, hero
+     pines (above) and the big home feather. */
+  flightFinishRing=new THREE.Group();
+  flightFinishRing.position.set(FLIGHT_FINISH.x,FLIGHT_FINISH.y,
+    FLIGHT_FINISH.z);
+  var finGeo=mergeParts([
+    {geo:new THREE.TorusGeometry(6.4,0.34,10,48),color:0xffffff},
+    {geo:new THREE.TorusGeometry(5.5,0.14,8,48),color:0xffffff}]);
+  var finRing=new THREE.Mesh(finGeo,new THREE.MeshLambertMaterial({
+    color:0xffd76a,emissive:0xa8760e,emissiveIntensity:1.6}));
+  flightFinishRing.add(finRing);
+  var lanternSpots=[],lanternGlowPos=[];
+  for(var li=0;li<10;li++){
+    var la=li/10*Math.PI*2;
+    lanternSpots.push({x:Math.cos(la)*6.4,y:Math.sin(la)*6.4,z:0,s:1});
+    lanternGlowPos.push(Math.cos(la)*6.4,Math.sin(la)*6.4,0);
+  }
+  instanced(new THREE.SphereGeometry(0.34,10,8),
+    new THREE.MeshLambertMaterial({color:0xffc478,emissive:0xe88a2e,
+      emissiveIntensity:2.4}),lanternSpots,flightFinishRing);
+  var lgGeo=new THREE.BufferGeometry();
+  lgGeo.setAttribute("position",new THREE.BufferAttribute(
+    new Float32Array(lanternGlowPos),3));
+  var lgPts=new THREE.Points(lgGeo,new THREE.PointsMaterial({
+    size:3.4,map:goldGlowTex,transparent:true,opacity:0.6,
+    color:0xffc478,depthWrite:false,blending:THREE.AdditiveBlending}));
+  lgPts.renderOrder=3;flightFinishRing.add(lgPts);
   flightGroup.add(flightFinishRing);
-  var finFeather=makeFeather(0xfff3d6,0xc9a227,2.6);
-  finFeather.position.set(FLIGHT_FINISH.x,FLIGHT_FINISH.y-1.9,FLIGHT_FINISH.z);
+  /* stone pillars rising to the arch */
+  var pillarSpots=[];
+  [-9.5,9.5].forEach(function(off){
+    for(var pi=0;pi<13;pi++){
+      pillarSpots.push({
+        x:FLIGHT_FINISH.x+off+(frng()-0.5)*0.7,
+        y:1+pi*1.55,z:FLIGHT_FINISH.z+(frng()-0.5)*0.7,
+        rx:frng()*3,ry:frng()*3,rz:frng()*3,
+        s:1.25-pi*0.045,tint:[0x8a94a2,0x76828f,0x9aa4ae][pi%3]});
+    }
+  });
+  instanced(new THREE.DodecahedronGeometry(1.35,0),
+    new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true,
+      emissive:0x11161e,emissiveIntensity:0.5}),pillarSpots,flightGroup);
+  var finFeather=makeFeather(0xfff3d6,0xc9a227,3.1);
+  finFeather.position.set(FLIGHT_FINISH.x,FLIGHT_FINISH.y-2.2,
+    FLIGHT_FINISH.z);
+  var finGlow=new THREE.Sprite(new THREE.SpriteMaterial({
+    map:goldGlowTex,transparent:true,opacity:0.65,
+    blending:THREE.AdditiveBlending,depthWrite:false}));
+  finGlow.scale.set(8.5,8.5,1);finGlow.position.y=0.68;
+  finFeather.add(finGlow);
   flightGroup.add(finFeather);
-})();
+  flightFinishRing.userData.feather=finFeather;
+  flightFinishRing.userData.glow=finGlow;
+  /* finish sparkles join the ring sparkle system */
+  var fu=new THREE.Vector3(1,0,0),fv=new THREE.Vector3(0,1,0);
+  for(var fs=0;fs<40;fs++){
+    sparkleData.push({cx:FLIGHT_FINISH.x,cy:FLIGHT_FINISH.y,
+      cz:FLIGHT_FINISH.z,u:fu,v:fv,r:5.2+frng()*2.2,
+      a:frng()*Math.PI*2,speed:(0.3+frng()*0.5)*(fs%2?-1:1),
+      wob:frng()*9});
+  }
+  (function(){
+    var pos=new Float32Array(sparkleData.length*3);
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    var pts=new THREE.Points(geo,new THREE.PointsMaterial({
+      size:0.55,map:dotTex,transparent:true,opacity:0.9,
+      color:0xffe2a0,depthWrite:false,
+      blending:THREE.AdditiveBlending}));
+    pts.frustumCulled=false;pts.renderOrder=3;
+    flightDecor2.add(pts);
+    flightSparkles={points:pts,data:sparkleData};
+  })();
+}
+/* built on idle after load (or synchronously on first flight
+   start): painting the sky/forest textures never blocks the hub */
+if(window.requestIdleCallback)
+  requestIdleCallback(buildFlightScene,{timeout:2500});
+else setTimeout(buildFlightScene,400);
+/* per-frame flight ambience: sky follow, twinkle, drift,
+   fireflies, ring sparkles, feather glow, pooled warm light
+   riding the next feather (no new dynamic lights). */
+function animateFlightScene(t,dt){
+  var F=flightState;
+  if(flightSky)flightSky.position.set(F.x,0,F.z);
+  for(var i=0;i<flightStarMats.length;i++){
+    var sm=flightStarMats[i];
+    sm.mat.opacity=sm.base*(0.82+0.18*Math.sin(t*sm.speed+sm.phase));
+  }
+  for(var ci=0;ci<flightClouds.length;ci++){
+    var cl=flightClouds[ci];
+    if(!cl.mesh.visible)continue;
+    cl.tex.offset.x=(t*cl.drift)%1;
+    cl.mesh.position.x=Math.sin(t*0.016+cl.phase)*7;
+  }
+  if(flightFireflies&&flightDecor1.visible){
+    var fp=flightFireflies.points.geometry.attributes.position.array;
+    var fb=flightFireflies.base,fph=flightFireflies.phase;
+    for(var fi=0;fi<fph.length;fi++){
+      var ph=fph[fi];
+      fp[fi*3]=fb[fi*3]+Math.sin(t*0.42+ph)*1.7;
+      fp[fi*3+1]=fb[fi*3+1]+Math.sin(t*0.63+ph*1.7)*0.85;
+      fp[fi*3+2]=fb[fi*3+2]+Math.cos(t*0.35+ph)*1.7;
+    }
+    flightFireflies.points.geometry.attributes.position.needsUpdate=true;
+    flightFireflies.points.material.opacity=
+      0.68+0.24*Math.sin(t*1.7);
+  }
+  if(flightSparkles&&flightDecor2.visible){
+    var sp=flightSparkles.points.geometry.attributes.position.array;
+    var sd=flightSparkles.data;
+    for(var si=0;si<sd.length;si++){
+      var d=sd[si];d.a+=d.speed*dt;
+      var rr=d.r+Math.sin(t*1.4+d.wob)*0.32;
+      var ca=Math.cos(d.a)*rr,sa=Math.sin(d.a)*rr;
+      sp[si*3]=d.cx+d.u.x*ca+d.v.x*sa;
+      sp[si*3+1]=d.cy+d.u.y*ca+d.v.y*sa;
+      sp[si*3+2]=d.cz+d.u.z*ca+d.v.z*sa;
+    }
+    flightSparkles.points.geometry.attributes.position.needsUpdate=true;
+  }
+  for(var gi=0;gi<flightRings.length;gi++){
+    var r=flightRings[gi];
+    if(r.state!=="waiting"||!r.glow)continue;
+    var next=gi===flightNext;
+    var pulse=0.5+0.5*Math.sin(t*(next?4.2:2.1)+gi*1.3);
+    r.glow.material.opacity=next?0.42+0.22*pulse:0.24+0.12*pulse;
+    var gs=next?4.9+0.8*pulse:4.1+0.5*pulse;
+    r.glow.scale.set(gs,gs,1);
+  }
+  if(flightFinishRing&&flightFinishRing.userData.glow){
+    var fg=flightFinishRing.userData.glow;
+    var fpulse=0.5+0.5*Math.sin(t*2.6);
+    fg.material.opacity=0.52+0.26*fpulse;
+    var fgs=8.2+1.1*fpulse;fg.scale.set(fgs,fgs,1);
+    flightFinishRing.userData.feather.rotation.y=t*1.5;
+  }
+  /* pooled glow light = warm feather light in flight */
+  var target=flightNext<FLIGHT_COURSE.length?
+    FLIGHT_COURSE[flightNext]:FLIGHT_FINISH;
+  var dist=Math.hypot(F.x-target.x,F.y-target.y,F.z-target.z);
+  glowLight.position.set(target.x,target.y,target.z);
+  glowLight.color.set(0xffc94d);
+  glowLight.distance=34;glowLight.decay=1.7;
+  glowLight.intensity=clamp(20-dist*0.16,5,19);
+}
 
 
 /* ---------------- The Moth Owl ----------------
@@ -3406,6 +4168,72 @@ var owlChoice={color:0,hat:false,gloves:false};
 /* flat materials: camera-attached wings would blow out under the player light */
 var wingMat=new THREE.MeshBasicMaterial({color:0x7a5a3a,side:THREE.DoubleSide,fog:false});
 var wingDarkMat=new THREE.MeshBasicMaterial({color:0x5d4229,side:THREE.DoubleSide,fog:false});
+/* Feather Flight wings get a painted feather texture (greyscale,
+   so the chosen owl colour still tints it). Swapped in only for
+   flight — maze wings keep the flat materials untouched. */
+var wingFeatherPlayerTex=(function(){
+  var cv=document.createElement("canvas");cv.width=cv.height=256;
+  var c=cv.getContext("2d");
+  c.fillStyle="#c9c9c9";c.fillRect(0,0,256,256);
+  /* overlapping feather scallops, darker toward the tips */
+  for(var row=0;row<7;row++){
+    var y=row*38,off=(row%2)*26;
+    for(var x=-30;x<290;x+=52){
+      var cx=x+off,shade=196-row*13;
+      c.fillStyle="rgb("+shade+","+shade+","+shade+")";
+      c.beginPath();
+      c.moveTo(cx-27,y);
+      c.quadraticCurveTo(cx,y+58,cx+27,y);
+      c.quadraticCurveTo(cx,y+16,cx-27,y);
+      c.fill();
+      c.strokeStyle="rgba(70,70,70,.55)";c.lineWidth=2;c.stroke();
+      /* barbs */
+      c.strokeStyle="rgba(90,90,90,.5)";c.lineWidth=1.2;
+      for(var b=0;b<5;b++){
+        var by=y+8+b*8;
+        c.beginPath();c.moveTo(cx,by);c.lineTo(cx-17,by+13);c.stroke();
+        c.beginPath();c.moveTo(cx,by);c.lineTo(cx+17,by+13);c.stroke();
+      }
+      /* pale fringe + dark tip band on the lowest rows */
+      c.strokeStyle="rgba(245,245,245,.65)";c.lineWidth=2.4;
+      c.beginPath();
+      c.moveTo(cx-24,y+4);c.quadraticCurveTo(cx,y+52,cx+24,y+4);c.stroke();
+      if(row>=5){
+        c.fillStyle="rgba(52,52,52,.5)";
+        c.beginPath();
+        c.moveTo(cx-20,y+30);c.quadraticCurveTo(cx,y+58,cx+20,y+30);
+        c.quadraticCurveTo(cx,y+44,cx-20,y+30);c.fill();
+      }
+    }
+  }
+  var t=new THREE.CanvasTexture(cv);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(2.3,2.3);t.offset.set(0.5,0.5);
+  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=MAX_ANISO;
+  return t;
+})();
+var wingMatFlight=new THREE.MeshBasicMaterial({map:wingFeatherPlayerTex,
+  color:0x7a5a3a,side:THREE.DoubleSide,fog:false});
+var wingDarkMatFlight=new THREE.MeshBasicMaterial({map:wingFeatherPlayerTex,
+  color:0x5d4229,side:THREE.DoubleSide,fog:false});
+function setWingFlightMaterials(flight){
+  var roots=[wingL,wingR];
+  if(typeof vrControllers!=="undefined"&&vrControllers)
+    vrControllers.forEach(function(en){roots.push(en.wing)});
+  roots.forEach(function(root){
+    if(!root)return;
+    root.traverse(function(o){
+      if(!o.isMesh)return;
+      if(flight){
+        if(o.material===wingMat)o.material=wingMatFlight;
+        else if(o.material===wingDarkMat)o.material=wingDarkMatFlight;
+      }else{
+        if(o.material===wingMatFlight)o.material=wingMat;
+        else if(o.material===wingDarkMatFlight)o.material=wingDarkMat;
+      }
+    });
+  });
+}
 function makeWing(side){
   var g=new THREE.Group();
   var shape=new THREE.Shape();
@@ -4105,22 +4933,36 @@ function applyModeScene(){
   hunterMist.visible=!flight;
   hallLights.forEach(function(h){h.light.visible=!flight&&!vrActive});
   ground.visible=!flight&&!vrActive;
-  if(starField)starField.visible=flight||!vrActive;
+  /* flight has its own sky dome + star layers */
+  if(starField)starField.visible=!flight&&!vrActive;
   torchGroup.visible=!flight;
   beamGroup.visible=!flight;
   if(flight){carriedFeather.visible=false;glowLight.intensity=0}
-  scene.background.set(flight?0x0a1428:0x06080f);
-  scene.fog.color.set(flight?0x0a1428:0x06080f);
-  scene.fog.density=flight?0.0042:0.03;
-  var far=flight?520:80;
+  /* fog colour matches the sky-dome horizon so ridges and the
+     far forest melt into it; maze values restored exactly */
+  scene.background.set(flight?0x173a56:0x06080f);
+  scene.fog.color.set(flight?0x173a56:0x06080f);
+  scene.fog.density=flight?0.0027:0.03;
+  var far=flight?780:80;
   if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
-  /* phone wings spread wider in flight */
+  /* phone wings spread wider in flight, feather-textured there */
   wingL.scale.setScalar(flight?0.9:0.72);
   wingR.scale.setScalar(flight?0.9:0.72);
   wingL.position.x=flight?-0.16:0.03;
   wingR.position.x=flight?0.16:0.03;
-  if(flight)playerLight.intensity=7;
-  ambientLight.intensity=flight?0.85:0.34;
+  setWingFlightMaterials(flight);
+  /* cool moonlight in flight, warm face light in the maze;
+     the pooled glow light rides the next feather (warm) */
+  if(flight){playerLight.intensity=9;playerLight.color.set(0xbfd4ff)}
+  else playerLight.color.set(0xffe2b0);
+  ambientLight.color.set(flight?0x86a8cc:0x54648a);
+  ambientLight.intensity=flight?0.95:0.34;
+  /* flight decor respects the adaptive VR step in-headset and
+     always shows on phone/desktop */
+  if(flightDecor1)flightDecor1.visible=
+    !vrActive||typeof vrQualityStep==="undefined"||vrQualityStep<1;
+  if(flightDecor2)flightDecor2.visible=
+    !vrActive||typeof vrQualityStep==="undefined"||vrQualityStep<2;
 }
 function flightBestText(){
   return flightBest>0?"Best "+fmtTimeT(flightBest)+".":"";
@@ -4135,8 +4977,8 @@ function resetFlight(){
   noise=0;vhsTarget=0;
   flightRings.forEach(function(r){
     r.state="waiting";r.feather.visible=true;
-    r.mat.color.set(0x9fd8e8);r.mat.emissive.set(0x2a6a96);
-    r.mat.emissiveIntensity=1.15;r.mat.opacity=0.92;r.ring.visible=true;
+    r.mat.color.set(0xd8a84e);r.mat.emissive.set(0x8a5a10);
+    r.mat.emissiveIntensity=0.95;r.mat.opacity=0.96;r.ring.visible=true;
   });
   player.x=F.x;player.z=F.z;player.yaw=0;player.pitch=0;player.speedNow=0;
   gorillaReset();gorillaActive=false;
@@ -4157,15 +4999,16 @@ function updateFlightBeacon(){
   flightRings.forEach(function(r,i){
     if(r.state!=="waiting")return;
     if(i===flightNext){
-      r.mat.color.set(0xffd76a);r.mat.emissive.set(0xa8760e);
-      r.mat.emissiveIntensity=1.9;
+      r.mat.color.set(0xffe9a8);r.mat.emissive.set(0xc98a12);
+      r.mat.emissiveIntensity=2.2;
     }else{
-      r.mat.color.set(0x9fd8e8);r.mat.emissive.set(0x2a6a96);
-      r.mat.emissiveIntensity=1.15;
+      r.mat.color.set(0xd8a84e);r.mat.emissive.set(0x8a5a10);
+      r.mat.emissiveIntensity=0.95;
     }
   });
 }
 function startFlight(){
+  buildFlightScene();
   initAudio();
   gameMode="flight";applyModeScene();
   resetFlight();state="playing";
@@ -4278,12 +5121,13 @@ function updateFlight(dt,t){
     var r=flightRings[i];
     if(r.state!=="waiting")continue;
     r.feather.rotation.y=t*2.2+i;
-    r.feather.position.y=r.y-1.25+Math.sin(t*2.4+i*1.3)*0.22;
+    r.feather.position.y=r.y-1.5+Math.sin(t*2.4+i*1.3)*0.22;
     if(i===flightNext)
-      r.mat.emissiveIntensity=1.9+Math.sin(t*5)*0.55;
+      r.mat.emissiveIntensity=2.2+Math.sin(t*5)*0.6;
   }
-  flightBeacon.material.opacity=0.2+Math.sin(t*3.2)*0.06;
+  flightBeacon.material.opacity=0.13+Math.sin(t*3.2)*0.035;
   flightFinishRing.rotation.z=t*0.4;
+  animateFlightScene(t,dt);
 
   /* collect / miss the next feather, then the finish arch */
   if(F.launched&&state==="playing"){
@@ -4331,7 +5175,7 @@ function updateFlight(dt,t){
     rig.rotation.y=vrYaw;
     camera.getWorldPosition(_vrHeadPos);
     playerLight.position.copy(_vrHeadPos);
-    playerLight.intensity=7;
+    playerLight.intensity=9;
   }else{
     flightPitchVis=lerp(flightPitchVis,
       clamp(F.vy*0.032+input.pitch*0.16,-0.52,0.52),clamp(dt*4,0,1));
@@ -4341,7 +5185,7 @@ function updateFlight(dt,t){
     camera.rotation.x=F.launched?flightPitchVis:0;
     camera.rotation.z=-F.bank*0.82;
     playerLight.position.set(F.x,F.y+0.4,F.z);
-    playerLight.intensity=7;
+    playerLight.intensity=9;
     /* wings: spread to glide, sweep on each flap, tuck to dive */
     var spread=0.3+input.glide*0.62-input.tuck*0.34;
     var sweep=Math.sin(Math.min(1,F.flapAnim)*Math.PI)*0.85;
@@ -4403,6 +5247,7 @@ function applyOwl(){
   var sws=swWrap.children;
   for(var i=0;i<sws.length;i++)sws[i].classList.toggle("sel",i===owlChoice.color);
   wingMat.color.set(c.body);wingDarkMat.color.set(c.dark);
+  wingMatFlight.color.set(c.body);wingDarkMatFlight.color.set(c.dark);
   [wingL,wingR].forEach(function(w){
     var g=w.getObjectByName("glove");if(g)g.visible=owlChoice.gloves;
   });
@@ -5221,6 +6066,12 @@ function applyVrQuality(){
   }
   hunterMist.visible=vrQualityStep<2;
   if(typeof decorGroup!=="undefined")decorGroup.visible=vrQualityStep<2;
+  /* Feather Flight decor sheds first: fireflies/mist/low cloud
+     at Q1, high cloud/sparkles/mushrooms/cabin glow at Q2 */
+  if(typeof flightDecor1!=="undefined"&&flightDecor1)
+    flightDecor1.visible=!vrActive||vrQualityStep<1;
+  if(typeof flightDecor2!=="undefined"&&flightDecor2)
+    flightDecor2.visible=!vrActive||vrQualityStep<2;
   if(hunterParts.moths)hunterParts.moths.visible=vrQualityStep<2;
   if(vrQualityStep>=2)vrStaticMesh.visible=false;
 }
@@ -6925,8 +7776,15 @@ function frame(now){
       composer=null;bloomPass=null;
     }
   }
-  if(bloomPass&&state!=="jumpscare"&&bloomPass.strength<BLOOM_BASE)
-    bloomPass.strength=Math.min(BLOOM_BASE,bloomPass.strength+dt*0.5);
+  if(bloomPass&&state!=="jumpscare"){
+    /* phone-only bloom; a touch stronger in flight so the gold
+       rings, feathers and moon glow (VR uses fake glow sprites) */
+    var bloomTarget=gameMode==="flight"?0.52:BLOOM_BASE;
+    if(bloomPass.strength<bloomTarget)
+      bloomPass.strength=Math.min(bloomTarget,bloomPass.strength+dt*0.5);
+    else if(bloomPass.strength>bloomTarget)
+      bloomPass.strength=Math.max(bloomTarget,bloomPass.strength-dt*0.5);
+  }
   /* 2D hub preview renders at ~30fps, pause/end overlays at ~12fps:
      the canvas behind them does not need full rate (VR unaffected) */
   var renderInterval=vrActive?0:
@@ -6964,7 +7822,7 @@ function frame(now){
         hunterMist.position.y=-10;
       }
     }else if(state==="playing"&&gameMode==="flight"){
-      updateFlight(dt,t);
+      if(!devFreeze)updateFlight(dt,t);
     }else if(state==="playing"){
       elapsed+=dt;graceT=Math.max(0,graceT-dt);
       updatePlayer(dt);
@@ -7051,6 +7909,27 @@ function frame(now){
    __devshot("face") or __devshot("hall"), or ?devshot=monster */
 var devFreeze=false;
 function devShot(kind){
+  if(kind==="flight"||kind==="flightperch"){
+    startFlight();devFreeze=true;
+    if(kind==="flight"){
+      /* mid-course pose: rings, forest, river and moon in frame */
+      flightState.x=-4;flightState.y=25;flightState.z=-96;
+      flightState.yaw=-0.12;flightState.launched=true;
+      flightState.speed=13;flightNext=4;updateFlightBeacon();
+      camera.position.set(-4,25,-96);
+      camera.rotation.order="YXZ";
+      camera.rotation.set(-0.06,-0.12,0.08);
+    }else{
+      camera.position.set(0,18,0);
+      camera.rotation.order="YXZ";
+      camera.rotation.set(0.02,0.06,0);
+    }
+    animateFlightScene(performance.now()/1000,0.016);
+    $("hud").classList.add("hidden");
+    $("controls").classList.add("hidden");
+    $("flightArrow").classList.add("hidden");
+    return;
+  }
   buildHunter();buildDecor();
   startGame();
   devFreeze=true;
