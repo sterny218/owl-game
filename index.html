@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>Owl Maze Game</title>
+<title>Owl Game</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#070b12;color:#f3ead8;
@@ -40,7 +40,7 @@
   #noiseTicks{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.1em;color:#e8dcc0;text-shadow:0 1px 3px #000;margin-top:2px}
   #toast{position:absolute;left:50%;bottom:34%;transform:translateX(-50%);max-width:86vw;text-align:center;
     font-weight:700;font-size:16px;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .3s;pointer-events:none}
-  #prompt{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);white-space:nowrap}
+  #doorHint{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);white-space:nowrap}
   #vhs{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;overflow:hidden}
   #vhsNoise{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.55}
   #vhsScan{position:absolute;inset:0;
@@ -104,8 +104,8 @@
   .swatches{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0 4px}
   .sw{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.25);padding:0}
   .sw.sel{border-color:#ffd76a;box-shadow:0 0 0 3px rgba(255,215,106,.35)}
-  .toggleRow{display:flex;gap:10px;margin-top:12px}
-  .toggleRow button{flex:1;border-radius:12px;background:rgba(255,255,255,.06);border:1.5px solid rgba(243,234,216,.3);font-weight:700}
+  .toggleRow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .toggleRow button{flex:1 1 150px;border-radius:12px;background:rgba(255,255,255,.06);border:1.5px solid rgba(243,234,216,.3);font-weight:700}
   .toggleRow button.on{background:#c9a227;color:#1a1405;border-color:#ffe9a8}
   .game{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border-radius:14px;padding:13px 14px;margin-bottom:10px;
     background:rgba(255,255,255,.05);border:1.5px solid rgba(243,234,216,.22)}
@@ -198,7 +198,7 @@
     <div id="noiseTicks"><span>QUIET</span><span>HEARD</span><span>LOUD</span></div>
   </div>
   <div id="crosshair"></div>
-  <div id="prompt" class="plate hidden"></div>
+  <div id="doorHint" class="plate hidden"></div>
   <div id="toast"></div>
 </div>
 
@@ -219,7 +219,7 @@
 <!-- ============ HUB ============ -->
 <div id="hub" class="overlay">
   <div class="wrap">
-    <h1>The Owl <span class="gold">Maze</span></h1>
+    <h1>Owl <span class="gold">Game</span></h1>
     <div id="vrBar">
       <p class="vrHead">META QUEST VR</p>
       <button class="vrEnterBtn" id="vrEnterMain">Enter VR<small>Meta Quest headset — tap this in the Quest Browser</small></button>
@@ -317,12 +317,13 @@
       <h2>META QUEST VR</h2>
       <ul>
         <li><b>On Quest:</b> open this game's share link in the <b>Quest Browser</b>, pick your owl and enable the mic here first, then tap the big green <b>Enter VR</b> button at the top. If it says VR is blocked in this framed page, tap <b>Open full-page for VR</b>, then tap <b>Enter VR</b> on the page that opens. Your choices carry into the headset.</li>
-        <li><b>Swing your arms/wings to move</b> where your head points — gentle swings walk quiet, fast big swings sprint and get loud. One-arm swings still move you, slower, so you can aim the flashlight or carry the feather. <b>Right stick</b> snap-turns · <b>right trigger</b> flashlight · <b>left trigger</b> use / draw on the door with the feather in your left wing.</li>
+        <li><b>Swing your long wings like running arms</b> to move where your head points — gentle swings walk quiet, a normal running swing sprints and gets loud. Alternating arms is fastest; one-arm swings still move you, slower, so you can aim the flashlight or carry the feather. Too hard or too easy? Change <b>Arm swing</b> sensitivity below (also in the VR menu). <b>Right stick</b> snap-turns · <b>right trigger</b> flashlight · <b>left trigger</b> use / draw on the door with the feather in your left wing.</li>
         <li>Thumbstick movement is only an accessibility fallback (toggle below). <b>X</b> crouch (or really crouch) · <b>Y</b> hold to shout · <b>B</b> pause menu. Point the right controller and pull the trigger to pick menu buttons — the laser is for menus, never for moving.</li>
         <li>Your <b>real voice</b> is noise in VR too, and <b>fast hand swings or slamming a hand down</b> spike the meter on your left wrist. Volume only — nothing is recorded.</li>
       </ul>
       <div class="toggleRow">
         <button id="vrMoveToggle" class="on" aria-pressed="true">Move: Arm swing</button>
+        <button id="vrSwingToggle">Arm swing: Normal</button>
         <button id="vrTurnToggle" aria-pressed="false">Turn: Snap 30°</button>
         <button id="vrVignetteToggle" class="on" aria-pressed="true">Comfort vignette: On</button>
       </div>
@@ -376,7 +377,7 @@ window.addEventListener("error",function(e){
 });
 
 /* ================================================================
-   THE OWL MAZE — Level 1 prototype
+   OWL GAME — Maze Chase Level 1 prototype
    First-person. Blind chaser hunts by noise: voice + movement +
    impacts + floor type. Find feather -> door -> draw the mark.
    ================================================================ */
@@ -424,22 +425,44 @@ for(var gz=0;gz<TH;gz++){grid.push([]);for(var gx=0;gx<TW;gx++)grid[gz].push(1)}
 function isFloor(x,z){return x>=0&&z>=0&&x<TW&&z<TH&&grid[z][x]===0}
 function neighbors(x,z){var r=[],d=[[1,0],[-1,0],[0,1],[0,-1]];
   for(var i=0;i<4;i++)if(isFloor(x+d[i][0],z+d[i][1]))r.push([x+d[i][0],z+d[i][1]]);return r}
-function bfsDist(sx,sz){var d={},q=[[sx,sz]];d[sx+","+sz]=0;
-  while(q.length){var c=q.shift(),ns=neighbors(c[0],c[1]);
-    for(var i=0;i<ns.length;i++){var k=ns[i][0]+","+ns[i][1];
-      if(d[k]===undefined){d[k]=d[c[0]+","+c[1]]+1;q.push(ns[i])}}}
-  return d}
+/* BFS on typed arrays: the hunter repaths while it hears you, so
+   this must not allocate string keys or shift() a queue per step */
+var _bfsQ=new Int16Array(TW*TH),_bfsPrev=new Int16Array(TW*TH),
+    _bfsDist=new Int16Array(TW*TH);
+function bfsDist(sx,sz){
+  _bfsDist.fill(-1);
+  var head=0,tail=0,start=sz*TW+sx;
+  _bfsQ[tail++]=start;_bfsDist[start]=0;
+  while(head<tail){
+    var cur=_bfsQ[head++],cx=cur%TW,cz=(cur/TW)|0,cd=_bfsDist[cur]+1;
+    if(isFloor(cx+1,cz)&&_bfsDist[cur+1]<0){_bfsDist[cur+1]=cd;_bfsQ[tail++]=cur+1}
+    if(isFloor(cx-1,cz)&&_bfsDist[cur-1]<0){_bfsDist[cur-1]=cd;_bfsQ[tail++]=cur-1}
+    if(isFloor(cx,cz+1)&&_bfsDist[cur+TW]<0){_bfsDist[cur+TW]=cd;_bfsQ[tail++]=cur+TW}
+    if(isFloor(cx,cz-1)&&_bfsDist[cur-TW]<0){_bfsDist[cur-TW]=cd;_bfsQ[tail++]=cur-TW}
+  }
+  var d={};
+  for(var z=0;z<TH;z++)for(var x=0;x<TW;x++)
+    if(_bfsDist[z*TW+x]>=0)d[x+","+z]=_bfsDist[z*TW+x];
+  return d;
+}
 function bfsPath(sx,sz,tx,tz){
   if(sx===tx&&sz===tz)return[[sx,sz]];
-  var prev={},q=[[sx,sz]];prev[sx+","+sz]=null;
-  while(q.length){var c=q.shift();
-    if(c[0]===tx&&c[1]===tz)break;
-    var ns=neighbors(c[0],c[1]);
-    for(var i=0;i<ns.length;i++){var k=ns[i][0]+","+ns[i][1];
-      if(prev[k]===undefined){prev[k]=c;q.push(ns[i])}}}
-  if(prev[tx+","+tz]===undefined)return null;
-  var path=[],cur=[tx,tz];
-  while(cur){path.unshift(cur);cur=prev[cur[0]+","+cur[1]]}
+  _bfsPrev.fill(-2);
+  var head=0,tail=0,start=sz*TW+sx,target=tz*TW+tx;
+  _bfsQ[tail++]=start;_bfsPrev[start]=-1;
+  while(head<tail){
+    var cur=_bfsQ[head++];
+    if(cur===target)break;
+    var cx=cur%TW,cz=(cur/TW)|0;
+    if(isFloor(cx+1,cz)&&_bfsPrev[cur+1]===-2){_bfsPrev[cur+1]=cur;_bfsQ[tail++]=cur+1}
+    if(isFloor(cx-1,cz)&&_bfsPrev[cur-1]===-2){_bfsPrev[cur-1]=cur;_bfsQ[tail++]=cur-1}
+    if(isFloor(cx,cz+1)&&_bfsPrev[cur+TW]===-2){_bfsPrev[cur+TW]=cur;_bfsQ[tail++]=cur+TW}
+    if(isFloor(cx,cz-1)&&_bfsPrev[cur-TW]===-2){_bfsPrev[cur-TW]=cur;_bfsQ[tail++]=cur-TW}
+  }
+  if(_bfsPrev[target]===-2)return null;
+  var path=[],node=target;
+  while(node!==-1){path.push([node%TW,(node/TW)|0]);node=_bfsPrev[node]}
+  path.reverse();
   return path;
 }
 /* hallway type per tile: quadrants + seeded variation so each
@@ -477,13 +500,15 @@ function transitionNeighbor(x,z){
   return null;
 }
 function floorMultAt(wx,wz){
-  /* noise trait blended by distance to nearby tile centres */
-  var t=worldToTile(wx,wz),sum=0,wsum=0;
+  /* noise trait blended by distance to nearby tile centres
+     (allocation-free: runs every frame while moving) */
+  var tx=Math.round(wx/TILE+(TW-1)/2),tz=Math.round(wz/TILE+(TH-1)/2);
+  var sum=0,wsum=0;
   for(var dz=-1;dz<=1;dz++)for(var dx=-1;dx<=1;dx++){
-    var nx=t.x+dx,nz=t.z+dz;
+    var nx=tx+dx,nz=tz+dz;
     if(!isFloor(nx,nz))continue;
-    var p=tileToWorld(nx,nz);
-    var w=1/(0.35+dist2(wx,wz,p.x,p.z));
+    var px=(nx-(TW-1)/2)*TILE,pz=(nz-(TH-1)/2)*TILE;
+    var w=1/(0.35+dist2(wx,wz,px,pz));
     sum+=TYPES[tileType(nx,nz)].floorMult*w;wsum+=w;
   }
   return wsum?sum/wsum:1;
@@ -578,8 +603,9 @@ for(var fz=0;fz<TH;fz++)for(var fx=0;fx<TW;fx++)if(isFloor(fx,fz))allFloor.push(
 
 /* ---------------- Three.js scene ---------------- */
 var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-/* capped pixel ratio: smooth on phone now, Quest-class VR later */
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+/* capped pixel ratio: 2D hub stays cheap; in VR the XR framebuffer
+   scale (0.7, adaptive) governs resolution, never the page ratio */
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -588,16 +614,45 @@ $("scene").appendChild(renderer.domElement);
 var scene=new THREE.Scene();
 scene.background=new THREE.Color(0x04070e);
 scene.fog=new THREE.FogExp2(0x04070e,0.027);
-var camera=new THREE.PerspectiveCamera(72,window.innerWidth/window.innerHeight,0.05,120);
+var camera=new THREE.PerspectiveCamera(72,window.innerWidth/window.innerHeight,0.05,80);
 /* player rig: identity on phone/desktop (camera set absolutely as
    before); in VR the rig carries position + snap-turn yaw while the
    headset drives the camera's local pose inside it */
 var rig=new THREE.Group();scene.add(rig);rig.add(camera);
-scene.add(new THREE.AmbientLight(0x7787aa,0.3));
-var moon=new THREE.DirectionalLight(0xaFC2ee,0.32);
-moon.position.set(18,30,10);scene.add(moon);
+scene.add(new THREE.AmbientLight(0x7787aa,0.44));
 var playerLight=new THREE.PointLight(0xffe2b0,9,10,2);
 scene.add(playerLight);
+/* ONE pooled glow light stands in for the feather / door / alcove
+   glows: it glides to whichever is nearest and fades with distance.
+   Light count never changes at runtime (no shader recompile hitch),
+   and stereo fragments shade 2 point lights + 1 spot, not 5 + 1. */
+var glowLight=new THREE.PointLight(0xffc94d,0,8,2);
+scene.add(glowLight);
+var glowTargets=[]; /* {x,y,z,color,intensity,distance,decay,visible} */
+var _glowColor=new THREE.Color();
+function updateGlowLight(dt){
+  var best=null,bestD=1e9;
+  for(var i=0;i<glowTargets.length;i++){
+    var g=glowTargets[i];
+    if(g.visible===false)continue;
+    var d=dist2(player.x,player.z,g.x,g.z);
+    if(d<bestD){bestD=d;best=g}
+  }
+  if(!best){glowLight.intensity=0;return}
+  var dist=Math.sqrt(bestD);
+  var fade=clamp((14-dist)/6,0,1);fade=fade*fade*(3-2*fade);
+  var k=clamp(dt*7,0,1);
+  if(glowLight.intensity<0.05){
+    glowLight.position.set(best.x,best.y,best.z);
+    glowLight.color.set(best.color);
+  }
+  glowLight.position.x=lerp(glowLight.position.x,best.x,k);
+  glowLight.position.y=lerp(glowLight.position.y,best.y,k);
+  glowLight.position.z=lerp(glowLight.position.z,best.z,k);
+  glowLight.color.lerp(_glowColor.set(best.color),k);
+  glowLight.distance=best.distance;glowLight.decay=best.decay;
+  glowLight.intensity=lerp(glowLight.intensity,best.intensity*fade,k);
+}
 
 /* ---------------- Bloom ----------------
    UnrealBloom over the whole scene so sconces, lanterns, the
@@ -620,7 +675,7 @@ function initBloom(){
     if(!softwareGL&&THREE.EffectComposer&&THREE.RenderPass&&
        THREE.UnrealBloomPass&&THREE.OutputPass){
       composer=new THREE.EffectComposer(renderer);
-      composer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+      composer.setPixelRatio(1);
       composer.setSize(window.innerWidth,window.innerHeight);
       composer.addPass(new THREE.RenderPass(scene,camera));
       bloomPass=new THREE.UnrealBloomPass(
@@ -718,12 +773,9 @@ var TYPE_EMISSIVE={bright:0x4a3a14,pretty:0x0d2417,dark:0x000000,scary:0x000000}
 var MATS={};
 ["bright","dark","pretty","scary"].forEach(function(t){
   MATS[t]={
-    floor:new THREE.MeshStandardMaterial({map:floorTex[t],roughness:0.92,metalness:0,
-      emissive:TYPE_EMISSIVE[t],emissiveIntensity:0.28}),
-    wall:new THREE.MeshStandardMaterial({map:wallTex[t],roughness:0.95,metalness:0,
-      emissive:t==="bright"?0x3d3010:0x000000,emissiveIntensity:0.26}),
-    ceil:new THREE.MeshStandardMaterial({map:ceilTex[t],roughness:0.96,metalness:0,
-      emissive:t==="bright"?0x33270e:(t==="pretty"?0x081a10:0x000000),emissiveIntensity:0.24})
+    floor:new THREE.MeshLambertMaterial({map:floorTex[t],emissive:TYPE_EMISSIVE[t],emissiveIntensity:0.28}),
+    wall:new THREE.MeshLambertMaterial({map:wallTex[t],emissive:t==="bright"?0x3d3010:0x000000,emissiveIntensity:0.26}),
+    ceil:new THREE.MeshLambertMaterial({map:ceilTex[t],emissive:t==="bright"?0x33270e:(t==="pretty"?0x081a10:0x000000),emissiveIntensity:0.24})
   };
 });
 /* blended materials for every ordered pair of hallway types */
@@ -732,12 +784,12 @@ var BLEND_MATS={};
   ["bright","dark","pretty","scary"].forEach(function(b){
     if(a===b)return;
     BLEND_MATS[a+"|"+b]={
-      floor:new THREE.MeshStandardMaterial({map:blendTex(floorTex[a],floorTex[b]),
-        roughness:0.92,emissive:TYPE_EMISSIVE[a],emissiveIntensity:0.18}),
-      wall:new THREE.MeshStandardMaterial({map:blendTex(wallTex[a],wallTex[b]),
-        roughness:0.95,emissive:a==="bright"?0x3d3010:0x000000,emissiveIntensity:0.18}),
-      ceil:new THREE.MeshStandardMaterial({map:blendTex(ceilTex[a],ceilTex[b]),
-        roughness:0.96,emissive:a==="bright"?0x33270e:0x000000,emissiveIntensity:0.18})
+      floor:new THREE.MeshLambertMaterial({map:blendTex(floorTex[a],floorTex[b]),
+        emissive:TYPE_EMISSIVE[a],emissiveIntensity:0.18}),
+      wall:new THREE.MeshLambertMaterial({map:blendTex(wallTex[a],wallTex[b]),
+        emissive:a==="bright"?0x3d3010:0x000000,emissiveIntensity:0.18}),
+      ceil:new THREE.MeshLambertMaterial({map:blendTex(ceilTex[a],ceilTex[b]),
+        emissive:a==="bright"?0x33270e:0x000000,emissiveIntensity:0.18})
     };
   });
 });
@@ -748,7 +800,7 @@ function tileMats(x,z){
 var WALL_H=3.7;
 var wallGeo=new THREE.BoxGeometry(TILE,WALL_H,TILE);
 var floorGeo=new THREE.PlaneGeometry(TILE,TILE);
-var trimMat=new THREE.MeshStandardMaterial({color:0x4a3520,roughness:0.85});
+var trimMat=new THREE.MeshLambertMaterial({color:0x4a3520});
 var mazeGroup=new THREE.Group();scene.add(mazeGroup);
 
 /* instanced walls/floors/ceilings grouped by material (pure type or
@@ -791,10 +843,9 @@ var TYPE_COLORS={bright:0xd9bd85,dark:0x1c2436,pretty:0x33513a,scary:0x4a2e22};
 
   /* ---- boundary thresholds: a wooden archway + gradient fade
      strips on floor and ceiling wherever two hallway types meet ---- */
-  var archMat=new THREE.MeshStandardMaterial({color:0x4a3520,roughness:0.85});
-  var gradientMat=new THREE.MeshStandardMaterial({
-    vertexColors:true,transparent:true,depthWrite:false,roughness:1,
-    side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
+  var archMat=new THREE.MeshLambertMaterial({color:0x4a3520});
+  var gradientMat=new THREE.MeshLambertMaterial({
+    vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
   var postGeo=new THREE.BoxGeometry(0.22,WALL_H,0.22);
   var lintelGeo=new THREE.BoxGeometry(TILE+0.2,0.3,0.24);
   var posts=[],lintels=[];
@@ -812,7 +863,7 @@ var TYPE_COLORS={bright:0xd9bd85,dark:0x1c2436,pretty:0x33513a,scary:0x4a2e22};
     }
     geo.setAttribute("color",new THREE.Float32BufferAttribute(cols,4));
     var mesh=new THREE.Mesh(geo,gradientMat); /* one shared material */
-    mesh.renderOrder=2;
+    mesh.renderOrder=2;mesh.userData.gradient=true;
     return mesh;
   }
   var dirs=[[1,0],[0,1]];
@@ -857,7 +908,7 @@ var TYPE_COLORS={bright:0xd9bd85,dark:0x1c2436,pretty:0x33513a,scary:0x4a2e22};
 })();
 /* ground far below / backdrop so no void at edges */
 var ground=new THREE.Mesh(new THREE.CircleGeometry(90,32),
-  new THREE.MeshStandardMaterial({color:0x101a26,roughness:1}));
+  new THREE.MeshLambertMaterial({color:0x101a26}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-0.06;scene.add(ground);
 /* stars */
 (function(){var n=420,pos=new Float32Array(n*3);
@@ -871,19 +922,21 @@ ground.rotation.x=-Math.PI/2;ground.position.y=-0.06;scene.add(ground);
   cx2.fillStyle=grad;cx2.fillRect(0,0,32,32);
   var stars=new THREE.Points(g,new THREE.PointsMaterial({size:0.55,map:new THREE.CanvasTexture(cv),
     transparent:true,depthWrite:false,color:0xcdd9ff}));
+  stars.name="starField";
   scene.add(stars)})();
+var starField=scene.getObjectByName("starField");
 
 /* hallway props — the landmarks */
 var propMats={
-  lamp:new THREE.MeshStandardMaterial({color:0xffd98a,emissive:0xffb84d,emissiveIntensity:2.7,roughness:0.4}),
-  stem:new THREE.MeshStandardMaterial({color:0x3f6b45,roughness:0.9}),
-  petalA:new THREE.MeshStandardMaterial({color:0xe8a7c3,emissive:0x5c2440,emissiveIntensity:0.7,roughness:0.7}),
-  petalB:new THREE.MeshStandardMaterial({color:0xf2d98c,emissive:0x5c4a10,emissiveIntensity:0.7,roughness:0.7}),
-  shroom:new THREE.MeshStandardMaterial({color:0x9fd8e8,emissive:0x2a7a96,emissiveIntensity:1.6,roughness:0.5}),
-  bell:new THREE.MeshStandardMaterial({color:0xc9a227,roughness:0.35,metalness:0.9,emissive:0x33270a,emissiveIntensity:0.6}),
-  crystal:new THREE.MeshStandardMaterial({color:0x4a6ab8,emissive:0x1d3a7a,emissiveIntensity:1.1,roughness:0.3}),
-  iron:new THREE.MeshStandardMaterial({color:0x2e2a33,roughness:0.55,metalness:0.7}),
-  lantern:new THREE.MeshStandardMaterial({color:0xff9a4d,emissive:0xd95f16,emissiveIntensity:2.5,roughness:0.5})
+  lamp:new THREE.MeshLambertMaterial({color:0xffd98a,emissive:0xffb84d,emissiveIntensity:2.7}),
+  stem:new THREE.MeshLambertMaterial({color:0x3f6b45}),
+  petalA:new THREE.MeshLambertMaterial({color:0xe8a7c3,emissive:0x5c2440,emissiveIntensity:0.7}),
+  petalB:new THREE.MeshLambertMaterial({color:0xf2d98c,emissive:0x5c4a10,emissiveIntensity:0.7}),
+  shroom:new THREE.MeshLambertMaterial({color:0x9fd8e8,emissive:0x2a7a96,emissiveIntensity:1.6}),
+  bell:new THREE.MeshLambertMaterial({color:0xc9a227,emissive:0x33270a,emissiveIntensity:0.6}),
+  crystal:new THREE.MeshLambertMaterial({color:0x4a6ab8,emissive:0x1d3a7a,emissiveIntensity:1.1}),
+  iron:new THREE.MeshLambertMaterial({color:0x2e2a33}),
+  lantern:new THREE.MeshLambertMaterial({color:0xff9a4d,emissive:0xd95f16,emissiveIntensity:2.5})
 };
 function wallDir(t){
   var dirs=[[1,0],[-1,0],[0,1],[0,-1]].filter(function(d){
@@ -984,13 +1037,10 @@ var flowerMeshes=null;
   petalGeo.scale(0.62,0.2,1.15);petalGeo.translate(0,0,0.085);
   var centerGeo=new THREE.SphereGeometry(0.045,10,8);
   centerGeo.scale(1,0.65,1);
-  var stemMat=new THREE.MeshStandardMaterial({color:0x3f6b45,roughness:0.9});
-  var leafMat=new THREE.MeshStandardMaterial({color:0x4d7a52,roughness:0.9,
-    emissive:0x0d2417,emissiveIntensity:0.5});
-  var petalMat=new THREE.MeshStandardMaterial({roughness:0.65,
-    emissive:0x2a1420,emissiveIntensity:0.55});
-  var centerMat=new THREE.MeshStandardMaterial({roughness:0.8,
-    emissive:0x33200a,emissiveIntensity:0.6});
+  var stemMat=new THREE.MeshLambertMaterial({color:0x3f6b45});
+  var leafMat=new THREE.MeshLambertMaterial({color:0x4d7a52,emissive:0x0d2417,emissiveIntensity:0.5});
+  var petalMat=new THREE.MeshLambertMaterial({emissive:0x2a1420,emissiveIntensity:0.55});
+  var centerMat=new THREE.MeshLambertMaterial({emissive:0x33200a,emissiveIntensity:0.6});
   flowerMeshes={
     stems:new THREE.InstancedMesh(stemGeo,stemMat,n),
     leaves:new THREE.InstancedMesh(leafGeo,leafMat,n*2),
@@ -1009,9 +1059,12 @@ var flowerMeshes=null;
   });
 })();
 var _fd=new THREE.Object3D();
+var flowerKeys=null;
 function swayFlowers(t){
   if(!flowerMeshes)return;
-  flowerData.forEach(function(f,i){
+  if(!flowerKeys)flowerKeys=Object.keys(flowerMeshes);
+  for(var i=0;i<flowerData.length;i++){
+    var f=flowerData[i];
     var sway=Math.sin(t*1.25+f.phase)*0.055;
     var lean=f.tilt+sway;
     var lx=Math.sin(f.tiltDir)*lean,lz=Math.cos(f.tiltDir)*lean;
@@ -1040,10 +1093,9 @@ function swayFlowers(t){
       _fd.updateMatrix();
       flowerMeshes.petals.setMatrixAt(i*6+pt,_fd.matrix);
     }
-  });
-  Object.keys(flowerMeshes).forEach(function(k){
-    flowerMeshes[k].instanceMatrix.needsUpdate=true;
-  });
+  }
+  for(var kk=0;kk<flowerKeys.length;kk++)
+    flowerMeshes[flowerKeys[kk]].instanceMatrix.needsUpdate=true;
 }
 swayFlowers(0);
 
@@ -1062,15 +1114,15 @@ allFloor.forEach(function(t){
 /* hiding alcove: moss curtain arch */
 (function(){
   var p=tileToWorld(alcoveTile.x,alcoveTile.z);
-  var moss=new THREE.MeshStandardMaterial({color:0x2e5c3e,roughness:1,emissive:0x0a2414,emissiveIntensity:0.7});
+  var moss=new THREE.MeshLambertMaterial({color:0x2e5c3e,emissive:0x0a2414,emissiveIntensity:0.7});
   for(var i=0;i<9;i++){
     var strand=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.09,2.2+rng()*0.7,6),moss);
     var a=(i/8-0.5)*2.0;
     strand.position.set(p.x+Math.sin(a)*1.05,1.9,p.z+Math.cos(a)*0.4-0.7);
     mazeGroup.add(strand);
   }
-  var glow=new THREE.PointLight(0x7fe0a8,3.2,5,2);
-  glow.position.set(p.x,1.4,p.z);scene.add(glow);
+  glowTargets.push({x:p.x,y:1.4,z:p.z,color:0x7fe0a8,
+    intensity:3.2,distance:5,decay:2,visible:true});
 })();
 
 /* ---------------- Curtain hiding nooks (dead ends only) ----------------
@@ -1087,9 +1139,8 @@ var curtains=[];
     c.fillStyle="rgba(201,162,39,.8)";c.fillRect(0,s-14,s,5);
     speck(c,s,90,["#5c2e3a","#331824","#241118"],1,4);
   });
-  var fabricMat=new THREE.MeshStandardMaterial({map:fabricTex,roughness:0.95,
-    side:THREE.DoubleSide,emissive:0x1c0a10,emissiveIntensity:0.6});
-  var rodMat=new THREE.MeshStandardMaterial({color:0x8a6a42,roughness:0.4,metalness:0.8});
+  var fabricMat=new THREE.MeshLambertMaterial({map:fabricTex,side:THREE.DoubleSide,emissive:0x1c0a10,emissiveIntensity:0.6});
+  var rodMat=new THREE.MeshLambertMaterial({color:0x8a6a42});
   function panel(width,height,phase){
     var geo=new THREE.PlaneGeometry(width,height,36,6);
     var pos=geo.attributes.position;
@@ -1102,9 +1153,8 @@ var curtains=[];
     geo.computeVertexNormals();
     return new THREE.Mesh(geo,fabricMat);
   }
-  var rugMat=new THREE.MeshStandardMaterial({color:0x3d1620,roughness:1,
-    emissive:0x12040a,emissiveIntensity:0.7});
-  var clawMarkMat=new THREE.MeshStandardMaterial({color:0x140d10,roughness:1});
+  var rugMat=new THREE.MeshLambertMaterial({color:0x3d1620,emissive:0x12040a,emissiveIntensity:0.7});
+  var clawMarkMat=new THREE.MeshLambertMaterial({color:0x140d10});
   curtainDeadEnds.forEach(function(cand){
     var p=tileToWorld(cand.x,cand.z);
     /* toward the end wall, opposite the dead end's only entrance */
@@ -1156,18 +1206,111 @@ var curtains=[];
 })();
 /* signed distance in front of (+, corridor side) / behind (-, pocket)
    each curtain, plus lateral offset; null when not near any */
+var _curtainZone={curtain:null,behind:0,lateral:0};
 function curtainZone(px,pz){
-  var best=null;
-  curtains.forEach(function(c){
+  var best=null,bestBehind=0,bestLateral=0;
+  for(var i=0;i<curtains.length;i++){
+    var c=curtains[i];
     var dx=px-c.x,dz=pz-c.z;
     var behind=dx*c.nx+dz*c.nz;      /* >0 = behind curtain, in pocket */
     var lateral=Math.abs(dx*c.nz-dz*c.nx);
     if(lateral<1.15&&behind>-0.6&&behind<0.95){
-      if(!best||Math.abs(behind)<Math.abs(best.behind))
-        best={curtain:c,behind:behind,lateral:lateral};
+      if(!best||Math.abs(behind)<Math.abs(bestBehind)){
+        best=c;bestBehind=behind;bestLateral=lateral;
+      }
     }
+  }
+  if(!best)return null;
+  _curtainZone.curtain=best;_curtainZone.behind=bestBehind;
+  _curtainZone.lateral=bestLateral;
+  return _curtainZone;
+}
+
+/* ---------------- Static prop merge (draw-call cut) ----------------
+   Sconce plates, lantern frames, crystals, moss, curtain hardware
+   and boundary gradient strips were ~200 individual meshes = ~200
+   draw calls per eye. They never move, so bake each material's
+   meshes (per parent, so curtain sway still works) into ONE merged
+   mesh. Fixture globes/cores stay individual: their materials
+   flicker near the hunter, and they distance-cull as a group. */
+var gradientMesh=null;
+var fixtureMeshes=[]; /* {mesh,x,z} for distance culling */
+(function mergeStaticProps(){
+  var fixtureMats={};
+  fixtures.forEach(function(f){fixtureMats[f.mat.uuid]=true});
+  var parents=[mazeGroup];
+  curtains.forEach(function(c){
+    /* curtain group + its sway group are reachable via sway parent */
+    parents.push(c.sway.parent);parents.push(c.sway);
   });
-  return best;
+  parents.forEach(function(parent){
+    if(!parent)return;
+    var groups={}; /* material uuid -> {mat,list,gradient} */
+    var singles=[];
+    parent.children.slice().forEach(function(child){
+      if(!child.isMesh||child.isInstancedMesh)return;
+      if(fixtureMats[child.material.uuid]){
+        fixtureMeshes.push({mesh:child,
+          x:child.position.x,z:child.position.z});
+        return;
+      }
+      var k=child.material.uuid;
+      if(!groups[k])groups[k]={mat:child.material,list:[],
+        gradient:!!child.userData.gradient};
+      groups[k].list.push(child);
+    });
+    Object.keys(groups).forEach(function(k){
+      var g=groups[k];
+      if(g.list.length<2){singles.push(g.list[0]);return}
+      var geos=[];
+      g.list.forEach(function(mesh){
+        mesh.updateMatrix();
+        var geo=mesh.geometry.index?
+          mesh.geometry.toNonIndexed():mesh.geometry.clone();
+        geo.applyMatrix4(mesh.matrix);
+        /* merge needs identical attribute sets: drop uv2 if present */
+        if(geo.attributes.uv2)geo.deleteAttribute("uv2");
+        geos.push(geo);
+        parent.remove(mesh);
+      });
+      var merged=null;
+      try{
+        merged=THREE.BufferGeometryUtils.mergeGeometries(geos,false);
+      }catch(e){merged=null}
+      if(!merged){
+        /* fall back: put the originals back, game must still run */
+        g.list.forEach(function(mesh){parent.add(mesh)});
+        return;
+      }
+      var mesh=new THREE.Mesh(merged,g.mat);
+      if(g.gradient){mesh.renderOrder=2;gradientMesh=mesh}
+      parent.add(mesh);
+    });
+  });
+  /* freeze static matrices: three stops recomputing world matrices
+     for the whole maze every frame (curtain sway groups excluded) */
+  mazeGroup.traverse(function(o){o.matrixAutoUpdate=false;o.updateMatrix()});
+  curtains.forEach(function(c){c.sway.matrixAutoUpdate=true});
+})();
+var fixtureCullT=0,fixtureCullR=21;
+function cullFixtures(dt){
+  fixtureCullT-=dt;
+  if(fixtureCullT>0)return;
+  fixtureCullT=0.3;
+  var r2=fixtureCullR*fixtureCullR;
+  for(var i=0;i<fixtureMeshes.length;i++){
+    var f=fixtureMeshes[i];
+    f.mesh.visible=dist2(player.x,player.z,f.x,f.z)<r2;
+  }
+  /* curtain hardware + door: invisible through walls long before
+     these radii, so no pop-in down a straight hallway */
+  for(var ci=0;ci<curtains.length;ci++){
+    var c=curtains[ci];
+    if(c.sway.parent)
+      c.sway.parent.visible=dist2(player.x,player.z,c.x,c.z)<576;
+  }
+  if(typeof doorGroup!=="undefined")
+    doorGroup.visible=dist2(player.x,player.z,doorPos.x,doorPos.z)<676;
 }
 
 /* feather model (golden = objective, silver = bonus) */
@@ -1178,11 +1321,11 @@ function makeFeather(color,emissive,scale){
   shape.bezierCurveTo(0.34,0.25,0.4,0.85,0,1.35);
   shape.bezierCurveTo(-0.4,0.85,-0.34,0.25,0,0);
   var vane=new THREE.Mesh(new THREE.ShapeGeometry(shape,14),
-    new THREE.MeshStandardMaterial({color:color,emissive:emissive,emissiveIntensity:1.85,
-      roughness:0.45,side:THREE.DoubleSide}));
+    new THREE.MeshLambertMaterial({color:color,emissive:emissive,emissiveIntensity:1.85,
+      side:THREE.DoubleSide}));
   g.add(vane);
   var shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.03,1.5,6),
-    new THREE.MeshStandardMaterial({color:0xfff3d6,emissive:emissive,emissiveIntensity:0.8,roughness:0.5}));
+    new THREE.MeshLambertMaterial({color:0xfff3d6,emissive:emissive,emissiveIntensity:0.8}));
   shaft.position.y=0.62;g.add(shaft);
   g.scale.setScalar(scale);
   return g;
@@ -1191,8 +1334,9 @@ var featherPos=tileToWorld(featherTile.x,featherTile.z);
 var featherMesh=makeFeather(0xffd76a,0xa8760e,0.85);
 featherMesh.position.set(featherPos.x,0.75,featherPos.z);
 scene.add(featherMesh);
-var featherLight=new THREE.PointLight(0xffc94d,10,8,1.8);
-featherLight.position.set(featherPos.x,1.5,featherPos.z);scene.add(featherLight);
+var featherLight={x:featherPos.x,y:1.5,z:featherPos.z,color:0xffc94d,
+  intensity:10,distance:8,decay:1.8,visible:true};
+glowTargets.push(featherLight);
 var bonusMeshes=bonusTiles.map(function(t){
   var p=tileToWorld(t.x,t.z);
   var m=makeFeather(0xdfe8f2,0x4a6a96,0.55);
@@ -1209,7 +1353,7 @@ var doorDir={x:0,z:-1};
 var doorGroup=new THREE.Group();
 (function(){
   var frame=new THREE.Mesh(new THREE.BoxGeometry(1.7,2.9,0.24),
-    new THREE.MeshStandardMaterial({color:0x5c4026,roughness:0.8}));
+    new THREE.MeshLambertMaterial({color:0x5c4026}));
   frame.position.y=1.45;doorGroup.add(frame);
   var doorTex=makeTex(function(c,s){
     c.fillStyle="#4a3421";c.fillRect(0,0,s,s);
@@ -1220,7 +1364,7 @@ var doorGroup=new THREE.Group();
     c.beginPath();c.moveTo(s*0.36,s*0.52);c.lineTo(s/2,s*0.4);c.lineTo(s*0.64,s*0.52);c.stroke();
   });
   var door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.6,0.14),
-    new THREE.MeshStandardMaterial({map:doorTex,roughness:0.85,emissive:0x2a1c08,emissiveIntensity:0.7}));
+    new THREE.MeshLambertMaterial({map:doorTex,emissive:0x2a1c08,emissiveIntensity:0.7}));
   door.position.set(0,1.3,0.1);doorGroup.add(door);
   var knob=new THREE.Mesh(new THREE.SphereGeometry(0.08,12,10),propMats.bell);
   knob.position.set(0.48,1.25,0.24);doorGroup.add(knob);
@@ -1228,8 +1372,10 @@ var doorGroup=new THREE.Group();
   doorGroup.rotation.y=Math.atan2(-doorDir.x,-doorDir.z);
   scene.add(doorGroup);
 })();
-var doorLight=new THREE.PointLight(0xffd76a,4,7,2);
-doorLight.position.set(doorPos.x,1.8,doorPos.z);scene.add(doorLight);
+var doorLight={x:doorPos.x,y:1.8,z:doorPos.z,color:0xffd76a,
+  intensity:4,distance:7,decay:2,visible:true};
+glowTargets.push(doorLight);
+doorGroup.traverse(function(o){o.matrixAutoUpdate=false;o.updateMatrix()});
 
 /* ---------------- The blind hunter ----------------
    No eyes at all: smooth sealed sockets, huge ears that turn
@@ -1484,46 +1630,36 @@ function buildHunter(){
         u*s+(Math.random()-0.5)*14,y+len);c.stroke();
     }
   });
-  var skin=new THREE.MeshPhysicalMaterial({map:skinTex,bumpMap:skinBump,
-    bumpScale:0.32,roughness:0.52,clearcoat:0.22,clearcoatRoughness:0.55,
-    emissive:0x0b0a07,emissiveIntensity:0.55});
-  var skinDark=new THREE.MeshPhysicalMaterial({map:skinTex,bumpMap:skinBump,
-    bumpScale:0.38,color:0x9c8f7c,roughness:0.62,clearcoat:0.12,
-    clearcoatRoughness:0.7,emissive:0x0a0906,emissiveIntensity:0.5});
-  var torsoMat=new THREE.MeshPhysicalMaterial({map:torsoTex,bumpMap:furBump,
-    bumpScale:0.42,roughness:0.78,sheen:0.5,sheenColor:0x6a4a52,
-    sheenRoughness:0.7,emissive:0x0a0806,emissiveIntensity:0.5});
-  var pelvisMat=new THREE.MeshPhysicalMaterial({map:pelvisTex,bumpMap:furBump,
-    bumpScale:0.42,roughness:0.82,sheen:0.5,sheenColor:0x6a4a52,
-    sheenRoughness:0.7,emissive:0x0a0806,emissiveIntensity:0.5});
-  var skullMat=new THREE.MeshPhysicalMaterial({map:skullTex,bumpMap:skinBump,
-    bumpScale:0.3,roughness:0.5,clearcoat:0.2,clearcoatRoughness:0.55,
-    emissive:0x0b0a07,emissiveIntensity:0.55});
-  var fur=new THREE.MeshPhysicalMaterial({map:furTex,bumpMap:furBump,
-    bumpScale:0.48,roughness:0.96,sheen:0.65,sheenColor:0x7a5560,
-    sheenRoughness:0.65});
-  var furDark=new THREE.MeshPhysicalMaterial({map:furTex,bumpMap:furBump,
-    bumpScale:0.48,color:0x8d7c84,roughness:1,sheen:0.5,
-    sheenColor:0x5c424c,sheenRoughness:0.75});
-  var bone=new THREE.MeshStandardMaterial({color:0xd9cdb2,bumpMap:skinBump,
-    bumpScale:0.25,roughness:0.42,emissive:0x12100b,emissiveIntensity:0.7});
-  var clawMat=new THREE.MeshStandardMaterial({color:0xc4b394,bumpMap:skinBump,
-    bumpScale:0.2,roughness:0.32});
+  var skin=new THREE.MeshLambertMaterial({map:skinTex,bumpMap:skinBump,
+    bumpScale:0.32,emissive:0x0b0a07,emissiveIntensity:0.55});
+  var skinDark=new THREE.MeshLambertMaterial({map:skinTex,bumpMap:skinBump,
+    bumpScale:0.38,color:0x9c8f7c,emissive:0x0a0906,emissiveIntensity:0.5});
+  var torsoMat=new THREE.MeshLambertMaterial({map:torsoTex,bumpMap:furBump,
+    bumpScale:0.42,emissive:0x0a0806,emissiveIntensity:0.5});
+  var pelvisMat=new THREE.MeshLambertMaterial({map:pelvisTex,bumpMap:furBump,
+    bumpScale:0.42,emissive:0x0a0806,emissiveIntensity:0.5});
+  var skullMat=new THREE.MeshLambertMaterial({map:skullTex,bumpMap:skinBump,
+    bumpScale:0.3,emissive:0x0b0a07,emissiveIntensity:0.55});
+  var fur=new THREE.MeshLambertMaterial({map:furTex,bumpMap:furBump,
+    bumpScale:0.48});
+  var furDark=new THREE.MeshLambertMaterial({map:furTex,bumpMap:furBump,
+    bumpScale:0.48,color:0x8d7c84});
+  var bone=new THREE.MeshLambertMaterial({color:0xd9cdb2,bumpMap:skinBump,
+    bumpScale:0.25,emissive:0x12100b,emissiveIntensity:0.7});
+  var clawMat=new THREE.MeshLambertMaterial({color:0xc4b394,bumpMap:skinBump,
+    bumpScale:0.2});
   /* pitch-black void: unlit, so no flashlight shine ever fills it */
   var hollow=new THREE.MeshBasicMaterial({color:0x000000});
-  var gum=new THREE.MeshPhysicalMaterial({color:0x4a1e24,bumpMap:skinBump,
-    bumpScale:0.3,roughness:0.42,clearcoat:0.5,clearcoatRoughness:0.35});
-  var tongueMat=new THREE.MeshPhysicalMaterial({color:0x7a2e38,bumpMap:skinBump,
-    bumpScale:0.35,roughness:0.34,clearcoat:0.65,clearcoatRoughness:0.28});
-  var lipMat=new THREE.MeshPhysicalMaterial({map:skinTex,bumpMap:skinBump,
-    bumpScale:0.4,color:0x8a6a62,roughness:0.55,clearcoat:0.3,
-    clearcoatRoughness:0.45});
-  var noseMat=new THREE.MeshPhysicalMaterial({map:skinTex,bumpMap:skinBump,
-    bumpScale:0.5,color:0x453a42,roughness:0.62,clearcoat:0.35,
-    clearcoatRoughness:0.4});
-  var innerEarMat=new THREE.MeshPhysicalMaterial({map:skinTex,bumpMap:skinBump,
-    bumpScale:0.4,color:0xa87a80,roughness:0.66,clearcoat:0.15,
-    clearcoatRoughness:0.6});
+  var gum=new THREE.MeshLambertMaterial({color:0x4a1e24,bumpMap:skinBump,
+    bumpScale:0.3});
+  var tongueMat=new THREE.MeshLambertMaterial({color:0x7a2e38,bumpMap:skinBump,
+    bumpScale:0.35});
+  var lipMat=new THREE.MeshLambertMaterial({map:skinTex,bumpMap:skinBump,
+    bumpScale:0.4,color:0x8a6a62});
+  var noseMat=new THREE.MeshLambertMaterial({map:skinTex,bumpMap:skinBump,
+    bumpScale:0.5,color:0x453a42});
+  var innerEarMat=new THREE.MeshLambertMaterial({map:skinTex,bumpMap:skinBump,
+    bumpScale:0.4,color:0xa87a80});
 
   /* noise-displace a geometry so flesh and fur never read as a
      perfect primitive. The displacement is a continuous function
@@ -1781,8 +1917,7 @@ function buildHunter(){
     streakShape.quadraticCurveTo(0.04,0.04,0.03,0.21);
     streakShape.quadraticCurveTo(0,0.24,-0.032,0.21);
     var streak=new THREE.Mesh(new THREE.ShapeGeometry(streakShape),
-      new THREE.MeshStandardMaterial({color:0x2a1c22,roughness:1,
-        transparent:true,opacity:0.82}));
+      new THREE.MeshLambertMaterial({color:0x2a1c22,transparent:true,opacity:0.82}));
     streak.position.set(side*0.19,-0.13,0.312);
     streak.rotation.set(0.12,side*0.45,side*0.08);head.add(streak);
     /* cheek fold pulled far back by the too-wide grin */
@@ -1790,7 +1925,7 @@ function buildHunter(){
     cheek.position.set(side*0.21,-0.2,0.16);
     cheek.rotation.x=0.35;head.add(cheek);
     var crease=new THREE.Mesh(organic(new THREE.CapsuleGeometry(0.011,0.26,3,6),0.2),
-      new THREE.MeshStandardMaterial({color:0x3a2c2c,roughness:1}));
+      new THREE.MeshLambertMaterial({color:0x3a2c2c}));
     crease.position.set(side*0.22,-0.08,0.34);
     crease.rotation.set(0.3,side*0.5,side*0.55);head.add(crease);
   });
@@ -1884,8 +2019,7 @@ function buildHunter(){
   hunterParts.drool=[];
   [-1,1].forEach(function(side){
     var strand=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.013,1,5),
-      new THREE.MeshStandardMaterial({color:0xcfd8c8,roughness:0.15,
-        transparent:true,opacity:0.65}));
+      new THREE.MeshLambertMaterial({color:0xcfd8c8,transparent:true,opacity:0.65}));
     strand.position.set(side*0.17,-0.3,0.62);
     head.add(strand);hunterParts.drool.push(strand);
   });
@@ -1959,15 +2093,15 @@ function makeWing(side){
   cuff.position.y=0.11;glove.add(cuff);
   glove.position.set(side*0.4,-0.32,0.01);
   glove.name="glove";glove.visible=false;g.add(glove);
-  g.scale.setScalar(0.6);
-  g.position.set(side*0.03,-0.35,-0.72);
+  g.scale.setScalar(0.72);
+  g.position.set(side*0.03,-0.37,-0.72);
   g.rotation.set(-0.6,side*-0.3,side*0.15);
   camera.add(g);
   return g;
 }
 var wingL=makeWing(-1),wingR=makeWing(1);
 var hatBrim=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.045,8,32,Math.PI),
-  new THREE.MeshStandardMaterial({color:0x2c1f4a,roughness:0.85}));
+  new THREE.MeshLambertMaterial({color:0x2c1f4a}));
 hatBrim.position.set(0,0.34,-0.5);hatBrim.rotation.set(1.25,0,0);
 hatBrim.visible=false;camera.add(hatBrim);
 /* carried feather in view */
@@ -2000,6 +2134,11 @@ function beamCone(radius,opacity){
 }
 var flashCone=beamCone(3.6,FLASH_CONE_OP);       /* soft spill */
 var flashConeInner=beamCone(1.7,FLASH_CONE_INNER_OP);  /* hot centre */
+function syncFlashCones(){
+  var step=(typeof vrQualityStep!=="undefined")?vrQualityStep:0;
+  flashCone.visible=flashOn&&!vrActive&&step<2;
+  flashConeInner.visible=flashOn&&step<1;
+}
 /* the torch in your wing: metal body, grip rings, bezel, glowing lens */
 var flashLensMat=new THREE.MeshBasicMaterial({color:0x6a6558,fog:false,side:THREE.DoubleSide});
 var torchGroup=new THREE.Group();
@@ -2275,6 +2414,9 @@ function readMic(){
 var state="hub"; /* hub | playing | paused | jumpscare | won | caught */
 var vrActive=false,vrSmoothTurn=false,vrVignetteOn=true,vrSprintHeld=false;
 var vrArmMove=true; /* arm-swing locomotion primary; stick is fallback */
+/* arm-swing sensitivity: Low / Normal (default) / High gain */
+var vrSwingSens=[0.72,1,1.38],vrSwingSensNames=["Low","Normal","High"];
+var vrSwingSensI=1;
 var vrYaw=0,vrDesiredYaw=0,vrYawPending=false,vrFloorSpace=true;
 var crouchEff=false,lastToast="",lastToastT=0,vrGloves=[];
 var jumpT=0;
@@ -2293,7 +2435,8 @@ var hunterState={x:0,z:0,path:[],pathI:0,target:null,lastHeard:null,hearT:0,
   jawOpen:0.08,roarT:9,roarCd:0,sniffT:2.5,sniffAnim:0,headPitch:0,
   stillT:0,burstT:0,burstCd:2.5,curtainPauseT:0,curtainPauseCd:0,
   pauseSniffT:0,growlT:6,screamCd:20,wasLoud:false};
-var playerHidden=false,curtainNoise=0,lastCurtainZone=null,curtainHintSaid=false;
+var playerHidden=false,curtainNoise=0,curtainHintSaid=false;
+var lastCurtainZone={curtain:null,behind:0}; /* copied values: curtainZone reuses its result */
 var playerCurtain=null,curtainPauseHintSaid=false;
 var flicker={t:0,flash:1};
 var vhsLevel=0,vhsTarget=0,prevYaw=0,prevPitch=0,torchLagX=0,torchLagY=0;
@@ -2339,8 +2482,9 @@ function resetGame(){
   hunterState.curtainPauseT=0;hunterState.curtainPauseCd=0;
   hunterState.pauseSniffT=0;hunterState.growlT=6;hunterState.screamCd=20;
   hunterState.wasLoud=false;
-  playerHidden=false;curtainNoise=0;lastCurtainZone=null;playerCurtain=null;
+  playerHidden=false;curtainNoise=0;lastCurtainZone.curtain=null;playerCurtain=null;
   vhsTarget=0;jumpT=0;
+  hunter.visible=true;fixtureCullT=0;
   $("scare").style.opacity=0;
   if(bloomPass)bloomPass.strength=BLOOM_BASE;
   if(!vrActive&&camera.fov!==72){camera.fov=72;camera.updateProjectionMatrix()}
@@ -2403,7 +2547,7 @@ function startJumpScare(){
   $("drawOverlay").classList.add("hidden");
   $("controls").classList.add("hidden");
   $("hud").classList.add("hidden");
-  $("prompt").classList.add("hidden");
+  $("doorHint").classList.add("hidden");
   vhsTarget=1;
   hunterState.roarT=0;hunterState.jawOpen=1;
   sfx("jumpscare");
@@ -2672,7 +2816,7 @@ function toggleFlashlight(){
   initAudio();
   flashOn=!flashOn;
   flashlight.intensity=flashOn?FLASH_INT:0;
-  flashCone.visible=flashOn;flashConeInner.visible=flashOn;
+  syncFlashCones();
   if(lensGlow)lensGlow.visible=flashOn;
   flashLensMat.color.set(flashOn?0xe8d9ae:0x6a6558);
   $("btnFlash").classList.toggle("on",flashOn);
@@ -2701,13 +2845,13 @@ document.addEventListener("gesturestart",function(e){e.preventDefault()});
 
 /* ---------------- Collision ---------------- */
 function collides(x,z){
-  var r=0.34;
-  var t=worldToTile(x,z);
+  var r=0.34,half=TILE/2;
+  var tx0=Math.round(x/TILE+(TW-1)/2),tz0=Math.round(z/TILE+(TH-1)/2);
   for(var dz=-1;dz<=1;dz++)for(var dx=-1;dx<=1;dx++){
-    var tx=t.x+dx,tz=t.z+dz;
+    var tx=tx0+dx,tz=tz0+dz;
     if(isFloor(tx,tz))continue;
-    var p=tileToWorld(tx,tz),half=TILE/2;
-    var cx=clamp(x,p.x-half,p.x+half),cz=clamp(z,p.z-half,p.z+half);
+    var px=(tx-(TW-1)/2)*TILE,pz=(tz-(TH-1)/2)*TILE;
+    var cx=clamp(x,px-half,px+half),cz=clamp(z,pz-half,pz+half);
     if(dist2(x,z,cx,cz)<r*r)return true;
   }
   return false;
@@ -2824,7 +2968,7 @@ var _vrHeadPos=new THREE.Vector3(),_vrDir=new THREE.Vector3(),
     _vrPos=new THREE.Vector3(),_vrTip=new THREE.Vector3(),
     _vrLocal=new THREE.Vector3(),_vrQuat=new THREE.Quaternion();
 var vrCrouchY=0,vrDangerLevel=0,vrTurning=false,vrTracing=false;
-var vrMenuPlacePending=false,vrWristT=0,vrStaticT=0;
+var vrMenuPlacePending=false,vrWristT=0,vrStaticT=0,vrStaticImg=null;
 
 function vrCanvasTex(w,h){
   var c=document.createElement("canvas");c.width=w;c.height=h;
@@ -2886,11 +3030,12 @@ function vrUpdateOverlays(dt){
   vrDangerMesh.visible=vrDangerMesh.material.opacity>0.01;
   /* analog static as it nears, same cue as the phone VHS overlay */
   vrStaticMesh.material.opacity=vhsLevel*0.3;
-  vrStaticMesh.visible=vhsLevel>0.02;
+  vrStaticMesh.visible=vhsLevel>0.02&&vrQualityStep<2;
   vrStaticT-=dt;
   if(vrStaticMesh.visible&&vrStaticT<=0){
     vrStaticT=0.085;
-    var img=vrStatic.ctx.createImageData(160,90),px=img.data;
+    if(!vrStaticImg)vrStaticImg=vrStatic.ctx.createImageData(160,90);
+    var img=vrStaticImg,px=img.data;
     for(var i=0;i<px.length;i+=4){
       var gv=Math.random()*255;
       px[i]=gv;px[i+1]=gv;px[i+2]=gv;px[i+3]=110;
@@ -2900,7 +3045,8 @@ function vrUpdateOverlays(dt){
   }
   /* wrist meter refresh ~8Hz is plenty and cheap */
   vrWristT-=dt;
-  if(state==="playing"&&vrWristT<=0){vrWristT=0.12;vrDrawWrist()}
+  if(state==="playing"&&vrWristT<=0){
+    vrWristT=vrQualityStep>=2?0.34:0.2;vrDrawWrist()}
 }
 
 /* ---------- VR menu panel (hub / pause / end, laser + trigger) ---------- */
@@ -2916,7 +3062,7 @@ function vrDrawMenu(){
   ctx.fillStyle="rgba(8,12,20,0.93)";ctx.fill();
   ctx.strokeStyle="rgba(255,215,106,0.55)";ctx.lineWidth=3;ctx.stroke();
   ctx.textAlign="center";ctx.fillStyle="#f7ecd2";
-  var title=state==="hub"?"The Owl Maze":
+  var title=state==="hub"?"Owl Game":
     state==="paused"?"Paused":
     state==="won"?"The door opens":"It heard you";
   ctx.font="700 56px Georgia,serif";
@@ -2929,6 +3075,7 @@ function vrDrawMenu(){
       " · Mic "+(mic.on?"on — it hears you":"off");
     btns=[["start","Enter the maze"],
       ["move","Move: "+(vrArmMove?"Arm swing":"Thumbstick")],
+      ["swing","Arm swing: "+vrSwingSensNames[vrSwingSensI]],
       ["turn","Turn: "+(vrSmoothTurn?"Smooth":"Snap 30°")],
       ["vignette","Comfort vignette: "+(vrVignetteOn?"On":"Off")]];
   }else if(state==="paused"){
@@ -2942,7 +3089,8 @@ function vrDrawMenu(){
   }
   ctx.fillText(sub,W/2,136);
   vrMenuButtons=[];
-  var bw=580,bh=72,gap=16,by=state==="hub"?168:190;
+  var bw=580,bh=btns.length>4?60:72,gap=btns.length>4?11:16,
+      by=state==="hub"?162:190;
   btns.forEach(function(b,i){
     var x=(W-bw)/2,y=by+i*(bh+gap);
     vrMenuButtons.push({id:b[0],x:x,y:y,w:bw,h:bh});
@@ -2957,7 +3105,7 @@ function vrDrawMenu(){
   });
   ctx.font="400 24px system-ui,sans-serif";ctx.fillStyle="#cdbf9f";
   var lines=state==="hub"?[
-    "Swing your arms to walk — faster swings, faster and louder",
+    "Swing your long wings like running arms — faster is louder",
     "Right stick turn · Right trigger flashlight · Left trigger use / draw",
     "X crouch · Y shout · B pause · Voice and hand slams are noise"]:
     ["Point with the right controller, pull the trigger to choose."];
@@ -2996,6 +3144,7 @@ function vrMenuAction(id){
   }
   else if(id==="hub")goHub();
   else if(id==="move"){vrArmMove=!vrArmMove;vrSwingLevel=0;syncVrToggles();vrDrawMenu()}
+  else if(id==="swing"){vrSwingSensI=(vrSwingSensI+1)%3;syncVrToggles();vrDrawMenu()}
   else if(id==="turn"){vrSmoothTurn=!vrSmoothTurn;syncVrToggles();vrDrawMenu()}
   else if(id==="vignette"){vrVignetteOn=!vrVignetteOn;syncVrToggles();vrDrawMenu()}
 }
@@ -3045,7 +3194,8 @@ function vrDrawWrist(){
   ctx.fillText(status,26,230);
   ctx.font="400 23px system-ui,sans-serif";
   ctx.fillText("Flashlight "+(flashOn?"on":"off")+" · Mic "+
-    (mic.on?"live":"off")+" · B pause",26,264);
+    (mic.on?"live":"off")+" · "+(vrFps?vrFps+"fps":"--fps")+
+    " Q"+vrQualityStep,26,264);
   vrWrist.tex.needsUpdate=true;
 }
 
@@ -3074,21 +3224,48 @@ function vrHideDrawPanel(){
 }
 function vrDrawTexUpdate(){if(vrDrawTex)vrDrawTex.needsUpdate=true}
 
-/* ---------- controllers as wings ---------- */
+/* ---------- controllers as wings ----------
+   LONG wings: the controller is the hand/wrist end, and a full
+   feathered wing (~0.62 m) trails back and out from it like a
+   running arm, so swinging feels like running. The wing sweeps
+   back-down-out, never across the view; flashlight, feather and
+   wrist meter stay at the hand end (the grip origin). */
 function makeControllerWing(){
   var g=new THREE.Group();
+  /* forearm: tapered feathered segment from wrist toward elbow */
+  var fore=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.026,0.36,8),
+    wingDarkMat);
+  fore.position.set(0.035,-0.015,0.17);
+  fore.rotation.set(Math.PI/2-0.16,0,-0.1);
+  g.add(fore);
+  /* main wing blade: shape Y = length back toward the shoulder,
+     X = span outward; rotated flat, tip drooping below hand height */
   var shape=new THREE.Shape();
   shape.moveTo(0,0);
-  shape.bezierCurveTo(0.1,0.05,0.2,-0.02,0.26,-0.16);
-  shape.bezierCurveTo(0.18,-0.14,0.1,-0.2,0.05,-0.16);
-  shape.bezierCurveTo(0.02,-0.1,0,-0.05,0,0);
+  shape.bezierCurveTo(0.13,0.06,0.24,0.18,0.3,0.34);
+  shape.bezierCurveTo(0.33,0.44,0.3,0.54,0.22,0.62);
+  shape.bezierCurveTo(0.18,0.55,0.2,0.5,0.15,0.46);
+  shape.bezierCurveTo(0.16,0.4,0.12,0.37,0.09,0.33);
+  shape.bezierCurveTo(0.1,0.26,0.05,0.2,0.02,0.13);
+  shape.bezierCurveTo(0.0,0.07,0,0.03,0,0);
   var wing=new THREE.Mesh(new THREE.ShapeGeometry(shape,10),wingMat);
-  wing.position.set(0.02,0.01,0.05);wing.rotation.set(-0.9,0,-0.35);
+  wing.position.set(0.02,0.005,0.03);
+  wing.rotation.set(Math.PI/2+0.22,0,-0.18);
   g.add(wing);
-  for(var i=0;i<3;i++){
-    var f=new THREE.Mesh(new THREE.ConeGeometry(0.02,0.17,6),wingDarkMat);
-    f.position.set(0.1+i*0.045,-0.03,0.1+i*0.02);
-    f.rotation.set(1.85,0,0.45-i*0.2);g.add(f);
+  /* covert layer: shorter, darker, sits on top of the blade root */
+  var covert=new THREE.Mesh(new THREE.ShapeGeometry(shape,8),wingDarkMat);
+  covert.scale.set(0.72,0.62,1);
+  covert.position.set(0.015,0.022,0.05);
+  covert.rotation.set(Math.PI/2+0.22,0,-0.18);
+  g.add(covert);
+  /* primary feathers: long fan at the trailing tip */
+  for(var i=0;i<5;i++){
+    var len=0.3+0.045*Math.sin(i/4*Math.PI);
+    var f=new THREE.Mesh(new THREE.ConeGeometry(0.021,len,6),wingDarkMat);
+    f.scale.z=0.4;
+    f.position.set(0.07+i*0.045,-0.055-i*0.008,0.42+len*0.32);
+    f.rotation.set(Math.PI/2+0.28,0,-0.34+i*0.17); /* Rz fans the tip outward */
+    g.add(f);
   }
   var glove=new THREE.Group();
   var mitt=new THREE.Mesh(new THREE.SphereGeometry(0.046,14,12),
@@ -3120,7 +3297,8 @@ var vrLaser=null,vrLaserDot=null;
       rig.add(ray);rig.add(grip);
       var wing=makeControllerWing();grip.add(wing);
       var entry={index:index,ray:ray,grip:grip,wing:wing,hand:null,
-        prevPos:new THREE.Vector3(),hasPrev:false,speed:0,vy:0};
+        prevPos:new THREE.Vector3(),hasPrev:false,speed:0,vy:0,
+        speedSm:0,speedPeak:0,fwdVel:0};
       vrControllers.push(entry);
       ray.addEventListener("connected",function(e){
         entry.hand=e.data.handedness;
@@ -3214,12 +3392,61 @@ function vrOnStartGame(){
   vrSetDanger(0);vrDrawWrist();
 }
 
+/* ---------- adaptive VR quality ----------
+   Frame rate over fidelity. Step 0 already starts lean (0.7
+   framebuffer, max foveation, Lambert materials, merged props,
+   pooled lights). If the headset still cannot hold ~65fps, steps
+   cut live effects immediately (beam cones, flower sway, gradient
+   strips, mist, static, fixture range, flowers) and lower the
+   framebuffer scale for the next VR entry — WebXR cannot resize
+   the layer mid-session. FPS + step show on the wrist meter. */
+var VR_FB=[0.7,0.6,0.5,0.42];
+var vrQualityStep=0,vrFps=0,vrFrameEMA=14,vrSessionT=0,
+    vrQualityT=0,vrStepUpT=0,vrSteppedUp=false;
+function applyVrQuality(){
+  if(renderer.xr.setFoveation)renderer.xr.setFoveation(1);
+  if(!vrActive&&renderer.xr.setFramebufferScaleFactor)
+    renderer.xr.setFramebufferScaleFactor(VR_FB[vrQualityStep]);
+  syncFlashCones();
+  if(gradientMesh)gradientMesh.visible=vrQualityStep<2;
+  fixtureCullR=vrQualityStep>=2?14:21;fixtureCullT=0;
+  if(flowerMeshes){
+    var keys=flowerKeys||Object.keys(flowerMeshes);
+    for(var i=0;i<keys.length;i++)
+      flowerMeshes[keys[i]].visible=vrQualityStep<3;
+  }
+  hunterMist.visible=vrQualityStep<2;
+  if(vrQualityStep>=2)vrStaticMesh.visible=false;
+}
+function updateVrQuality(dt,rawMs){
+  if(!vrActive)return;
+  vrSessionT+=dt;
+  if(rawMs>2&&rawMs<120)
+    vrFrameEMA=vrFrameEMA*0.92+Math.min(rawMs,50)*0.08;
+  vrFps=Math.round(1000/Math.max(vrFrameEMA,1));
+  if(state!=="playing"||vrSessionT<3)return;
+  vrQualityT+=dt;
+  if(vrFrameEMA>15.4){ /* under ~65fps sustained */
+    vrStepUpT=0;
+    if(vrQualityT>1.5&&vrQualityStep<3){
+      vrQualityStep++;vrQualityT=0;vrFrameEMA=14;
+      applyVrQuality();vrDrawWrist();
+    }
+  }else if(vrFrameEMA<14.1&&vrQualityStep>0&&!vrSteppedUp){
+    vrStepUpT+=dt; /* holding refresh rate: earn one step back */
+    if(vrStepUpT>10){
+      vrQualityStep--;vrSteppedUp=true;vrStepUpT=0;vrQualityT=0;
+      applyVrQuality();vrDrawWrist();
+    }
+  }else vrStepUpT=0;
+}
+
 /* ---------- session: feature-detect, Enter VR, lifecycle ---------- */
 renderer.xr.enabled=true;
 renderer.xr.setReferenceSpaceType("local-floor");
 if(renderer.xr.setFramebufferScaleFactor)
-  renderer.xr.setFramebufferScaleFactor(0.85);
-if(renderer.xr.setFoveation)renderer.xr.setFoveation(0.85);
+  renderer.xr.setFramebufferScaleFactor(VR_FB[vrQualityStep]); /* 0.7 */
+if(renderer.xr.setFoveation)renderer.xr.setFoveation(1); /* max */
 var vrEnterBtns=Array.prototype.slice.call(
   document.querySelectorAll(".vrEnterBtn"));
 /* The Enter VR button is ALWAYS shown. Inside the share page the game
@@ -3247,6 +3474,8 @@ function vrDiag(){
     " · framed="+(vrFramed()?"yes":"no")+
     " · quest-browser="+(vrIsQuest()?"yes":"no")+
     " · session config: "+vrSessionConfig+
+    " · quality Q"+vrQualityStep+" (fb "+VR_FB[vrQualityStep]+
+    (vrFps?", last "+vrFps+"fps":"")+")"+
     (vrLastError?" · last error: "+vrLastError:"");
 }
 function vrShowOpenFull(show){
@@ -3419,6 +3648,7 @@ function vrEnter(){
     return;
   }
   initAudio();buildHunter();
+  applyVrQuality(); /* framebuffer scale for this entry */
   vrEntering=true;
   vrTryLadder(0,[]).then(function(){
     vrEntering=false;
@@ -3446,6 +3676,10 @@ $("vrOpenFull").addEventListener("click",function(){
 });
 renderer.xr.addEventListener("sessionstart",function(){
   vrActive=true;vrCrouchY=0;vrDangerLevel=0;
+  vrSessionT=0;vrFrameEMA=14;vrQualityT=0;vrStepUpT=0;vrSteppedUp=false;
+  ground.visible=false; /* enclosed maze: backdrop never seen in VR */
+  if(starField)starField.visible=false;
+  applyVrQuality();
   wingL.visible=false;wingR.visible=false;hatBrim.visible=false;
   vrControllers.forEach(function(c){c.wing.visible=true;c.hasPrev=false});
   if(vrRight)vrAttachRight();
@@ -3471,7 +3705,11 @@ renderer.xr.addEventListener("sessionend",function(){
   joyVec.x=0;joyVec.y=0;shoutHeld=false;vrSprintHeld=false;vrTurning=false;
   vrSwingLevel=0;
   rig.position.set(0,0,0);rig.rotation.set(0,0,0);
+  ground.visible=true;
+  if(starField)starField.visible=true;
   hallLights.forEach(function(h){h.light.visible=true});
+  applyVrQuality(); /* sets framebuffer scale for the next entry */
+  vrDiag();
   if(state==="playing"){
     state="paused";$("pauseOverlay").classList.remove("hidden");
   }
@@ -3480,7 +3718,9 @@ renderer.xr.addEventListener("sessionend",function(){
 });
 /* comfort options, shared by the hub card and the VR menu */
 function syncVrToggles(){
-  var m=$("vrMoveToggle"),t=$("vrTurnToggle"),v=$("vrVignetteToggle");
+  var m=$("vrMoveToggle"),t=$("vrTurnToggle"),v=$("vrVignetteToggle"),
+      sw=$("vrSwingToggle");
+  if(sw)sw.textContent="Arm swing: "+vrSwingSensNames[vrSwingSensI];
   m.textContent="Move: "+(vrArmMove?"Arm swing":"Thumbstick");
   m.classList.toggle("on",vrArmMove);
   m.setAttribute("aria-pressed",vrArmMove);
@@ -3493,6 +3733,9 @@ function syncVrToggles(){
 }
 $("vrMoveToggle").addEventListener("click",function(){
   vrArmMove=!vrArmMove;vrSwingLevel=0;syncVrToggles();
+});
+$("vrSwingToggle").addEventListener("click",function(){
+  vrSwingSensI=(vrSwingSensI+1)%3;syncVrToggles();
 });
 $("vrTurnToggle").addEventListener("click",function(){
   vrSmoothTurn=!vrSmoothTurn;syncVrToggles();
@@ -3579,10 +3822,11 @@ function vrPollInput(dt){
   var session=renderer.xr.getSession();
   if(!session)return;
   vrPads.left=null;vrPads.right=null;
-  session.inputSources.forEach(function(src){
+  for(var si=0;si<session.inputSources.length;si++){
+    var src=session.inputSources[si];
     if(src.gamepad&&(src.handedness==="left"||src.handedness==="right"))
       vrPads[src.handedness]=src.gamepad;
-  });
+  }
   /* head tracking drives facing; movement is head-relative */
   camera.getWorldDirection(_vrDir);
   camera.getWorldPosition(_vrHeadPos);
@@ -3606,8 +3850,10 @@ function vrPollInput(dt){
   vrPrevPlayerX=player.x;vrPrevPlayerZ=player.z;
   /* hand velocity: fast swings and downward slams are impact noise,
      virtual locomotion and snap-turns are subtracted/suppressed */
-  vrControllers.forEach(function(c){
-    if(!c.hand)return;
+  var fwdX=-Math.sin(player.yaw),fwdZ=-Math.cos(player.yaw);
+  for(var ci=0;ci<vrControllers.length;ci++){
+    var c=vrControllers[ci];
+    if(!c.hand)continue;
     c.grip.getWorldPosition(_vrPos);
     if(c.hasPrev&&dt>0){
       var vx=(_vrPos.x-c.prevPos.x)/dt-playerVelX;
@@ -3615,6 +3861,12 @@ function vrPollInput(dt){
       var vz=(_vrPos.z-c.prevPos.z)/dt-playerVelZ;
       var speed=Math.hypot(vx,vy,vz);
       c.speed=speed;c.vy=vy;
+      c.fwdVel=vx*fwdX+vz*fwdZ;
+      /* smoothed + peak-held speed: a swing's power lives at its
+         peak, not at the turnaround where instant speed is zero.
+         eff (below) reads ~85% of true peak swing speed. */
+      c.speedSm=lerp(c.speedSm,speed,1-Math.exp(-dt*12));
+      c.speedPeak=Math.max(speed,c.speedPeak*Math.exp(-dt*2.4));
       /* arm-swing sprinting is loud through movement noise, not a
          constant impact spike — only a real downward slam or a wild
          flail counts. Thumbstick mode keeps the old swing threshold. */
@@ -3628,9 +3880,9 @@ function vrPollInput(dt){
           toast("Hand slam! That echoed.",1500)}
         else sfx("scrape",0,0.35);
       }
-    }else c.speed=0;
+    }else{c.speed=0;c.speedSm=0;c.speedPeak=0;c.fwdVel=0}
     c.prevPos.copy(_vrPos);c.hasPrev=true;
-  });
+  }
 
   vrTurning=false;
   if(vrMenuPanel.visible){
@@ -3647,18 +3899,31 @@ function vrPollInput(dt){
        While drawing, only the free (right) arm swings, capped slow.
        No pointer/laser locomotion, ever. */
     if(vrArmMove){
-      var swingSpeed=0,handSpeeds=[];
-      vrControllers.forEach(function(c){
-        if(c.hand)handSpeeds.push(c.speed||0)});
-      if(drawing)swingSpeed=(vrRight?(vrRight.speed||0):0)*0.8;
-      else if(handSpeeds.length===1)swingSpeed=handSpeeds[0]*0.8;
-      else if(handSpeeds.length>=2)
-        swingSpeed=Math.max(handSpeeds[0],handSpeeds[1])*0.72+
-          Math.min(handSpeeds[0],handSpeeds[1])*0.28;
-      var targetLevel=clamp((swingSpeed-0.35)/2.4,0,1.15);
+      /* Retuned so a NORMAL running arm swing reaches sprint:
+         gentle swing ~0.3 level (quiet walk), brisk ~0.7 (fast
+         quiet walk), running swing 0.85-1.0 (sprint, loud).
+         Alternating arms earn a bonus; one arm is slower. */
+      var effL=vrLeft?0.5*vrLeft.speedSm+0.5*vrLeft.speedPeak:0;
+      var effR=vrRight?0.5*vrRight.speedSm+0.5*vrRight.speedPeak:0;
+      var swingSpeed=0;
+      if(drawing)swingSpeed=effR*0.8;
+      else if(vrLeft&&vrRight){
+        var hi=Math.max(effL,effR),lo=Math.min(effL,effR);
+        if(lo<0.35*hi)swingSpeed=hi*0.8; /* one arm doing the work */
+        else{
+          swingSpeed=hi*0.62+lo*0.38;
+          var fL=vrLeft.fwdVel,fR=vrRight.fwdVel;
+          if(fL*fR<-0.09)swingSpeed*=1.15;      /* alternating: run! */
+          else if(fL*fR>0.09)swingSpeed*=0.9;   /* both together: flap */
+        }
+      }
+      else swingSpeed=Math.max(effL,effR)*0.8;
+      var targetLevel=clamp(
+        (swingSpeed*vrSwingSens[vrSwingSensI]-0.18)/2.0,0,1.12);
       if(drawing)targetLevel=Math.min(targetLevel,0.45);
+      else if(crouchEff)targetLevel=Math.min(targetLevel,0.5);
       vrSwingLevel=lerp(vrSwingLevel,targetLevel,
-        clamp(dt*(targetLevel>vrSwingLevel?3.5:2.2),0,1));
+        clamp(dt*(targetLevel>vrSwingLevel?5.5:2.8),0,1));
       joyVec.x=0;joyVec.y=-clamp(vrSwingLevel,0,1);
     }else{
       /* accessibility fallback: left thumbstick, head-relative */
@@ -3682,7 +3947,7 @@ function vrPollInput(dt){
       if(Math.abs(vrAxR[0])<0.3)vrSnapLatch=false;
     }
     vrSprintHeld=vrBtn("left",1)||vrBtn("right",1)||
-      (vrArmMove&&vrSwingLevel>0.72&&!drawing); /* squeeze or fast swings */
+      (vrArmMove&&vrSwingLevel>0.78&&!drawing); /* squeeze or running swings */
     shoutHeld=vrBtn("left",5);                        /* Y */
     if(shoutHeld&&!vrPrevShout)sfx("shout");
     vrPrevShout=shoutHeld;
@@ -3704,7 +3969,7 @@ function vrPollInput(dt){
   }else{
     joyVec.x=0;joyVec.y=0;vrSprintHeld=false;shoutHeld=false;
   }
-  ["left","right"].forEach(function(hand){
+  ["left","right"].forEach(function(hand){ /* 2 iterations, fine */
     for(var i=0;i<8;i++)vrPrevBtn[hand][i]=vrBtn(hand,i);
   });
 }
@@ -4144,11 +4409,18 @@ function updateHunter(dt){
   }
   /* analog presence grows as it nears (grain/static/distortion) */
   vhsTarget=Math.pow(clamp((11.5-dToPlayer)/11.5,0,1),1.4)*0.9;
-  $("danger").style.opacity=dToPlayer<9?clamp((9-dToPlayer)/9,0,1)*0.9:0;
+  if(!vrActive){
+    var dOp=dToPlayer<9?clamp((9-dToPlayer)/9,0,1)*0.9:0;
+    if(Math.abs(dOp-hudDangerOp)>0.02){
+      hudDangerOp=dOp;hudDanger.style.opacity=dOp;
+    }
+  }
   if(drawing){
-    $("drawDanger").textContent=
-      dToPlayer<4.5?"IT IS RIGHT OUTSIDE THE DOOR":
+    var ddText=dToPlayer<4.5?"IT IS RIGHT OUTSIDE THE DOOR":
       dToPlayer<8?"Clicking. Closer. Hurry.":"";
+    if(ddText!==hudDrawDangerText){
+      hudDrawDangerText=ddText;hudDrawDanger.textContent=ddText;
+    }
   }
   /* caught only on actual contact — being near it while quiet is
      safe, and it cannot grab you through a curtain you hide behind
@@ -4164,7 +4436,7 @@ function updateHunter(dt){
      player's flashlight flickers when it is really near the player. */
   flicker.t-=dt;
   if(flicker.t<=0){
-    flicker.t=0.07; /* stepped, never a harsh strobe */
+    flicker.t=(vrActive&&vrQualityStep>=1)?0.14:0.09; /* stepped, no strobe */
     function flickFactor(dist,seed){
       if(dist>9.5)return 1;
       var strength=clamp((9.5-dist)/9.5,0,1);
@@ -4173,14 +4445,21 @@ function updateHunter(dt){
       var dip=n>0.55?(n-0.55)*1.6:0;
       return clamp(1-dip*strength*0.92,0.1,1);
     }
-    fixtures.forEach(function(f){
-      var fd=Math.hypot(f.x-hunterState.x,f.z-hunterState.z);
-      f.mat.emissiveIntensity=f.base*flickFactor(fd,f.seed);
-    });
-    hallLights.forEach(function(h){
-      var hd=Math.hypot(h.x-hunterState.x,h.z-hunterState.z);
+    for(var fi=0;fi<fixtures.length;fi++){
+      var f=fixtures[fi];
+      var fd2=dist2(f.x,f.z,hunterState.x,hunterState.z);
+      if(fd2>90.25){ /* beyond flicker range: restore once, then skip */
+        if(f._dim){f._dim=false;f.mat.emissiveIntensity=f.base}
+        continue;
+      }
+      f._dim=true;
+      f.mat.emissiveIntensity=f.base*flickFactor(Math.sqrt(fd2),f.seed);
+    }
+    if(!vrActive)for(var hi2=0;hi2<hallLights.length;hi2++){
+      var h=hallLights[hi2];
+      var hd=Math.sqrt(dist2(h.x,h.z,hunterState.x,hunterState.z));
       h.light.intensity=h.base*flickFactor(hd,h.seed);
-    });
+    }
     flicker.flash=flickFactor(dToPlayer,4.7);
     if(flashOn){
       flashlight.intensity=FLASH_INT*flicker.flash;
@@ -4191,6 +4470,9 @@ function updateHunter(dt){
 }
 
 /* ---------------- Player update + noise ---------------- */
+var hudNoiseFill=$("noiseFill"),hudNoiseLabel=$("noiseLabel"),
+    hudTimer=$("timer"),hudDanger=$("danger"),hudDrawDanger=$("drawDanger"),
+    hudT=0,hudTimerText="",hudDangerOp=-1,hudDrawDangerText="";
 function updatePlayer(dt){
   var fwd=0,str=0;
   if(!drawing||vrActive){
@@ -4244,7 +4526,7 @@ function updatePlayer(dt){
     curtainHintSaid=true;
     toast("A dead-end curtain. Hide behind it quietly — but there is only one way out.",3800);
   }
-  if(lastCurtainZone&&cz&&lastCurtainZone.curtain===cz.curtain&&
+  if(lastCurtainZone.curtain&&cz&&lastCurtainZone.curtain===cz.curtain&&
      Math.sign(lastCurtainZone.behind)!==Math.sign(cz.behind)&&
      Math.abs(cz.behind)<0.25){
     sfx("fabric",0,1);
@@ -4253,7 +4535,8 @@ function updatePlayer(dt){
   }
   if(playerHidden&&!wasHidden&&noise<0.38)
     toast("Hidden in the dead end. Stay quiet — let it sniff the entrance and leave.",2800);
-  lastCurtainZone=cz;
+  lastCurtainZone.curtain=cz?cz.curtain:null;
+  lastCurtainZone.behind=cz?cz.behind:0;
   curtainNoise=Math.max(0,curtainNoise-dt*0.7);
 
   /* footsteps */
@@ -4313,12 +4596,16 @@ function updatePlayer(dt){
     }
   });
 
-  /* door prompt */
-  var showPrompt=nearDoor()&&!drawing;
-  $("prompt").classList.toggle("hidden",!showPrompt);
-  $("btnInteract").classList.toggle("hidden",!showPrompt);
-  if(showPrompt)$("prompt").textContent=hasFeather?
-    "The door. Draw the mark with the feather.":"A door. It needs a feather.";
+  /* door hint (DOM only when it changes) */
+  var showHint=nearDoor()&&!drawing;
+  var hintKey=showHint?(hasFeather?"feather":"door"):"";
+  if(hintKey!==updatePlayer._hintKey){
+    updatePlayer._hintKey=hintKey;
+    $("doorHint").classList.toggle("hidden",!showHint);
+    $("btnInteract").classList.toggle("hidden",!showHint);
+    if(showHint)$("doorHint").textContent=hasFeather?
+      "The door. Draw the mark with the feather.":"A door. It needs a feather.";
+  }
 
   /* camera */
   if(vrActive){
@@ -4358,8 +4645,8 @@ function updatePlayer(dt){
   /* wings flap gently, more when sprinting */
   var flap=Math.sin(player.bobPhase*1.6)*0.12*clamp(player.speedNow/3.4,0.12,1.3);
   wingL.rotation.z=-0.25-flap;wingR.rotation.z=0.25+flap;
-  wingL.position.y=-0.35+Math.sin(player.bobPhase*1.6)*0.02;
-  wingR.position.y=-0.35+Math.sin(player.bobPhase*1.6+0.4)*0.02;
+  wingL.position.y=-0.37+Math.sin(player.bobPhase*1.6)*0.02;
+  wingR.position.y=-0.37+Math.sin(player.bobPhase*1.6+0.4)*0.02;
   /* held flashlight: raises on toggle, bobs with your stride,
      sways when sprinting, lags a touch when you look around */
   flashRaise=lerp(flashRaise,flashOn?1:0,clamp(dt*7,0,1));
@@ -4390,17 +4677,25 @@ function updatePlayer(dt){
   }
   } /* end non-VR camera */
 
-  /* HUD noise */
-  $("noiseFill").style.width=Math.round(noise*100)+"%";
-  var zone=noise<0.3?"QUIET":(noise<0.65?"HEARD":"LOUD");
-  $("noiseLabel").textContent="NOISE — "+zone+(mic.on?" · mic live":"");
-  $("noiseLabel").style.color=noise<0.3?"#9fe8c0":(noise<0.65?"#ffd76a":"#ff9d94");
-  $("timer").textContent=fmtTime(elapsed);
+  /* HUD noise: DOM writes throttled to ~12Hz and skipped in VR
+     (the wrist meter is the HUD there) */
+  hudT-=dt;
+  if(!vrActive&&hudT<=0){
+    hudT=0.08;
+    hudNoiseFill.style.width=Math.round(noise*100)+"%";
+    var zone=noise<0.3?"QUIET":(noise<0.65?"HEARD":"LOUD");
+    hudNoiseLabel.textContent="NOISE — "+zone+(mic.on?" · mic live":"");
+    hudNoiseLabel.style.color=noise<0.3?"#9fe8c0":(noise<0.65?"#ffd76a":"#ff9d94");
+    var tt=fmtTime(elapsed);
+    if(tt!==hudTimerText){hudTimerText=tt;hudTimer.textContent=tt}
+  }
 }
 
 /* ---------------- Main loop ---------------- */
 var lastT=performance.now(),hubAngle=0;
 var perfEMA=16,perfFrames=0;
+var startWorld=tileToWorld(startTile.x,startTile.z);
+var vhsEl=$("vhs"),vhsNoiseEl=$("vhsNoise");
 function frame(now){
   now=now||performance.now();
   var rawMs=now-lastT;
@@ -4421,19 +4716,31 @@ function frame(now){
   }
   if(bloomPass&&state!=="jumpscare"&&bloomPass.strength<BLOOM_BASE)
     bloomPass.strength=Math.min(BLOOM_BASE,bloomPass.strength+dt*0.5);
+  /* 2D hub preview renders at ~30fps, pause/end overlays at ~12fps:
+     the canvas behind them does not need full rate (VR unaffected) */
+  var renderInterval=vrActive?0:
+    (state==="hub"?33:((state==="paused"||state==="won"||
+      state==="caught")?80:0));
+  if(renderInterval&&now-(frame._lastRender||0)<renderInterval){
+    frame._skipDt=(frame._skipDt||0)+dt;return;
+  }
+  frame._lastRender=now;
+  if(frame._skipDt){dt=Math.min(0.1,dt+frame._skipDt);frame._skipDt=0}
   try{
     var t=now/1000;
-    if(vrActive){vrPollInput(dt);vrSyncRig()}
+    if(vrActive){vrPollInput(dt);vrSyncRig();updateVrQuality(dt,rawMs)}
     featherMesh.rotation.y=t*1.6;
     featherMesh.position.y=0.85+Math.sin(t*2.2)*0.14;
-    bonusMeshes.forEach(function(b,i){
-      b.mesh.rotation.y=t*1.4+i;
-      b.mesh.position.y=0.68+Math.sin(t*2+i*1.7)*0.1;
-    });
+    for(var bi=0;bi<bonusMeshes.length;bi++){
+      bonusMeshes[bi].mesh.rotation.y=t*1.4+bi;
+      bonusMeshes[bi].mesh.position.y=0.68+Math.sin(t*2+bi*1.7)*0.1;
+    }
+    updateGlowLight(dt);
+    cullFixtures(dt);
     if(state==="hub"||state==="won"||state==="caught"){
       /* slow drift over the maze behind the hub */
       hubAngle+=dt*0.045;
-      var sp=tileToWorld(startTile.x,startTile.z);
+      var sp=startWorld;
       if(state==="hub"){
         if(!vrActive){
           camera.position.set(sp.x+Math.sin(hubAngle)*2.2,2.1,sp.z+Math.cos(hubAngle)*1.4);
@@ -4446,8 +4753,19 @@ function frame(now){
     }else if(state==="playing"){
       elapsed+=dt;graceT=Math.max(0,graceT-dt);
       updatePlayer(dt);
-      if(state==="playing")updateHunter(dt);
+      if(state==="playing"){
+        updateHunter(dt);
+        /* hunter far across the maze is behind walls: skip its
+           ~150 draw calls until it is within earshot range */
+        var hunterNear=dist2(player.x,player.z,
+          hunterState.x,hunterState.z)<676;
+        hunter.visible=hunterNear;
+        hunterMist.visible=hunterNear&&
+          (!vrActive||vrQualityStep<2);
+      }
     }else if(state==="jumpscare"){
+      hunter.visible=true;
+      hunterMist.visible=!vrActive||vrQualityStep<2;
       updateJumpScare(dt);
     }
     /* VHS presence: grain, static and distortion follow proximity.
@@ -4457,13 +4775,18 @@ function frame(now){
     if(state==="jumpscare")vhsTarget=1;
     vhsLevel=lerp(vhsLevel,vhsTarget,clamp(dt*2.2,0,1));
     if(vhsLevel<0.004)vhsLevel=0;
-    $("vhs").style.opacity=vrActive?0:vhsLevel.toFixed(3);
+    var vhsOp=vrActive?0:vhsLevel;
+    if(Math.abs(vhsOp-(frame._vhsOp||0))>0.005){
+      frame._vhsOp=vhsOp;vhsEl.style.opacity=vhsOp.toFixed(3);
+    }
     if(vrActive)vrUpdateOverlays(dt);
     frame._grainT=(frame._grainT||0)+dt;
     if(!vrActive&&vhsLevel>0.02&&frame._grainT>0.085){
       frame._grainT=0;
-      var gc=$("vhsNoise"),gx=gc.getContext("2d");
-      var img=gx.createImageData(gc.width,gc.height),px=img.data;
+      var gc=vhsNoiseEl,gx=gc.getContext("2d");
+      if(!frame._grainImg)
+        frame._grainImg=gx.createImageData(gc.width,gc.height);
+      var img=frame._grainImg,px=img.data;
       for(var gi=0;gi<px.length;gi+=4){
         var gv=Math.random()*255;
         px[gi]=gv;px[gi+1]=gv;px[gi+2]=gv;px[gi+3]=120;
@@ -4476,15 +4799,17 @@ function frame(now){
       dryGain.gain.value=1-vv*0.4;
       staticGain.gain.value=vv*0.055;
     }
-    /* flower sway at ~30Hz is plenty and keeps the frame cheap */
+    /* flower sway: ~30Hz on phone, ~12Hz in VR, frozen at Q1+ */
     frame._swayT=(frame._swayT||0)+dt;
-    if(frame._swayT>0.033){frame._swayT=0;swayFlowers(t)}
-    curtains.forEach(function(c){
-      c.swayVel+=(-c.swayAng*9-c.swayVel*1.6)*dt;
-      c.swayAng+=c.swayVel*dt;
-      c.sway.rotation.x=c.swayAng*0.14+Math.sin(t*0.9+c.phase)*0.012;
-      c.sway.rotation.z=Math.sin(t*0.7+c.phase)*0.008;
-    });
+    var swayEvery=vrActive?(vrQualityStep>=1?1e9:0.08):0.033;
+    if(frame._swayT>swayEvery){frame._swayT=0;swayFlowers(t)}
+    for(var cui=0;cui<curtains.length;cui++){
+      var cu=curtains[cui];
+      cu.swayVel+=(-cu.swayAng*9-cu.swayVel*1.6)*dt;
+      cu.swayAng+=cu.swayVel*dt;
+      cu.sway.rotation.x=cu.swayAng*0.14+Math.sin(t*0.9+cu.phase)*0.012;
+      cu.sway.rotation.z=Math.sin(t*0.7+cu.phase)*0.008;
+    }
     /* bloom stays off in VR: frame rate over fidelity in-headset */
     if(composer&&!vrActive)composer.render();
     else renderer.render(scene,camera);
