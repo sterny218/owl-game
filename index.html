@@ -192,6 +192,35 @@
   #vrStatus{font-size:14px;color:#e6d9ba;line-height:1.5;margin:11px 2px 0}
   #vrDiag{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;
     color:#9fb8a8;line-height:1.5;margin:6px 2px 0;word-break:break-word}
+  /* ---------- Leaderboard (local Top 5) ---------- */
+  .nameRow{display:flex;gap:8px;margin-top:8px}
+  .nameRow input{flex:1;min-width:0;min-height:44px;border-radius:12px;padding:10px 12px;
+    font:inherit;font-size:16px;font-weight:800;letter-spacing:.04em;color:#f7ecd2;
+    background:rgba(255,255,255,.07);border:1.5px solid rgba(243,234,216,.35);
+    user-select:text;-webkit-user-select:text;text-transform:uppercase}
+  .nameRow input:focus{outline:2px solid #ffd76a;outline-offset:1px}
+  .nameRow button{flex:none;border-radius:12px;padding:10px 16px;font-weight:900;
+    background:linear-gradient(180deg,#ffd76a,#c9a227);color:#241a04;border:none}
+  .nameLabel{font-size:12px;font-weight:900;letter-spacing:.14em;color:#ffd76a;margin-top:16px}
+  #playerNameNote,#endNameNote{font-size:12.5px;color:#cdbf9f;line-height:1.45;margin:7px 0 0;min-height:17px}
+  .boardRows{margin:4px 0 2px}
+  .boardRow{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;
+    background:rgba(255,255,255,.05);margin-bottom:7px;font-variant-numeric:tabular-nums}
+  .boardRow.newEntry{background:rgba(201,162,39,.28);border:1.5px solid #ffd76a}
+  .boardRow .rank{flex:none;width:34px;text-align:center;font-size:19px;font-weight:900}
+  .boardRow .who{flex:1;min-width:0;text-align:left}
+  .boardRow .who .nm{font-weight:900;font-size:15.5px;letter-spacing:.03em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .boardRow .who .meta{font-size:12px;color:#cdbf9f;margin-top:1px}
+  .boardRow .pts{flex:none;font-weight:900;font-size:18px;color:#ffd76a;text-align:right}
+  .boardRow .pts small{display:block;font-size:10px;letter-spacing:.12em;color:#cdbf9f}
+  .boardEmpty{font-size:13.5px;line-height:1.5;color:#cdbf9f;padding:6px 2px 8px}
+  .boardFoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    font-size:12px;color:#9fb0c4;margin-top:8px;line-height:1.45}
+  .boardFoot b{color:#ffd76a}
+  #endBoard{margin:0 0 16px;text-align:left}
+  #endBoard .boardTitle{font-size:13px;font-weight:900;letter-spacing:.14em;
+    color:#ffd76a;text-align:center;margin:0 0 10px}
   #errBox{position:fixed;left:10px;right:10px;bottom:10px;z-index:99;background:#5c1611;color:#ffe1dd;
     border-radius:12px;padding:12px 14px;font-size:13px;display:none;white-space:pre-wrap}
 </style>
@@ -308,6 +337,14 @@
           First-person in the maze — you will see your own wings (and gloves) at the bottom of your view,
           and your hat brim up top. Finish Feather Flight levels to unlock new hats and wing colours.</p>
         <p id="cosmeticNote"></p>
+        <div class="nameLabel">LEADERBOARD NAME</div>
+        <div class="nameRow">
+          <input id="playerNameInput" maxlength="12" autocomplete="off"
+            autocapitalize="characters" spellcheck="false" value="OWL"
+            aria-label="Leaderboard name, 3 to 12 characters">
+          <button id="playerNameSave">Save</button>
+        </div>
+        <p id="playerNameNote">3–12 letters, numbers, spaces, - or _. Used on the Top 5 board.</p>
       </div>
       <div>
         <div class="card" style="margin-bottom:16px">
@@ -327,6 +364,14 @@
             <span class="d" style="display:block">Leap between blocks and wall-jump while something gives chase.</span></span>
             <span class="tag">SOON</span>
           </button>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <h2>🏆 TOP 5 — THIS DEVICE</h2>
+          <div id="hubBoard" class="boardRows"></div>
+          <div class="boardFoot">
+            <span id="hubBest"></span>
+            <span>Endless Flight · Public leaderboard coming later</span>
+          </div>
         </div>
         <div class="card howto">
           <h2>HOW TO PLAY</h2>
@@ -398,6 +443,7 @@
   <div class="card centerCard">
     <h1 id="endTitle">You escaped</h1>
     <div id="endStats"></div>
+    <div id="endBoard" class="hidden"></div>
     <button class="bigBtn" id="replayBtn">Play again</button>
     <button class="bigBtn hidden" id="nextBtn" style="background:linear-gradient(180deg,#9fd8e8,#3a7ca8);color:#06222e">Next level</button>
     <button class="vrEnterBtn ghostBtn">Enter VR</button>
@@ -2369,9 +2415,144 @@ var FLIGHT_LEVELS={
     cruise:14.5,maxSpeed:31,par:78,wind:3.4,
     desc:"Rain, lightning and wind gusts shoving you sideways. Tightest rings, fastest flight. 16 feathers."}
 };
+
+/* ================================================================
+   ANTI-CHEAT + LOCAL TOP 5 (Endless Flight)
+   Honest scope: this is a web page, so client checks stop casual
+   cheating (edited saves, faked scores, speed hacks) — they are
+   not a vault. The public leaderboard later re-checks the same
+   run fields on a server before accepting a score, which is why
+   entries keep this shape: {id,name,score,distance,feathers,
+   misses,duration,date,mode,version,check}. "check" is a
+   tamper-evident checksum over the entry fields; a hand-edited
+   score no longer matches and the entry is dropped, not shown.
+   Tolerances are deliberately generous so legit phone/VR runs —
+   pauses, tab-hidden time, frame drops, wind, boosts — always
+   validate. Only impossible numbers fail.
+   ================================================================ */
+/*ANTI-CHEAT-BEGIN*/
+function owlHash(str){
+  /* cyrb53: small, stable across devices (no Date/random inside) */
+  var h1=0xdeadbeef,h2=0x41c6ce57;
+  for(var i=0;i<str.length;i++){
+    var ch=str.charCodeAt(i);
+    h1=Math.imul(h1^ch,2654435761);
+    h2=Math.imul(h2^ch,1597334677);
+  }
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(16).padStart(8,"0")+
+    (h1>>>0).toString(16).padStart(8,"0");
+}
+var OWL_CHECK_SALT="owl-flight-board-v1";
+function entryChecksum(e){
+  return owlHash([OWL_CHECK_SALT,e.id,e.name,e.score,e.distance,
+    e.feathers,e.misses,Math.round((e.duration||0)*10),e.date,
+    e.mode,e.version].join("|"));
+}
+function levelChecksum(n,rec){
+  return owlHash([OWL_CHECK_SALT,"level",n,
+    Math.round((rec.best||0)*1000),rec.stars||0,
+    rec.feathers||0].join("|"));
+}
+function endlessChecksum(rec){
+  return owlHash([OWL_CHECK_SALT,"endless",rec.bestScore||0,
+    rec.bestFeathers||0,rec.bestDist||0].join("|"));
+}
+var OWL_BAD_WORDS=["fuck","shit","bitch","cunt","dick","pussy",
+  "nigger","nigga","faggot","retard","whore","slut","bastard",
+  "asshole","cock","penis","vagina","porn","nazi","hitler","rape"];
+function sanitizePlayerName(raw){
+  var name=String(raw==null?"":raw).trim().replace(/\s+/g," ")
+    .toUpperCase();
+  if(name.length<3||name.length>12)
+    return{ok:false,name:name,error:"Name needs 3–12 characters."};
+  if(!/^[A-Z0-9 _-]+$/.test(name))
+    return{ok:false,name:name,
+      error:"Letters, numbers, spaces, - or _ only."};
+  /* basic filter, leetspeak-aware: F.U.C.K / sh1t still caught */
+  var squashed=name.replace(/0/g,"O").replace(/1/g,"I")
+    .replace(/3/g,"E").replace(/4/g,"A").replace(/5/g,"S")
+    .replace(/7/g,"T").replace(/[^A-Z]/g,"").toLowerCase();
+  for(var i=0;i<OWL_BAD_WORDS.length;i++)
+    if(squashed.indexOf(OWL_BAD_WORDS[i])>=0)
+      return{ok:false,name:name,error:"Pick a friendlier name."};
+  return{ok:true,name:name,error:""};
+}
+/* Validate one finished flight run. run fields come from the
+   in-game tracker (see runGuard), never from saved data:
+   {mode:"endless"|"level",level,score,distance,feathers,misses,
+    ringsPassed,ringsTotal,duration (active seconds; pause and
+    tab-hidden time excluded),wallDuration,maxSpeed,speedCap,
+    guardDistance,guardFeathers,guardMisses,monotonicOk,
+    finishDistance} */
+function validateFlightRun(run){
+  var reasons=[];
+  function bad(r){reasons.push(r)}
+  if(!run||typeof run!=="object")return{ok:false,reasons:["no-run"]};
+  var nums=["distance","feathers","misses","duration"];
+  for(var i=0;i<nums.length;i++)
+    if(!isFinite(run[nums[i]])||run[nums[i]]<0)bad("bad-"+nums[i]);
+  if(reasons.length)return{ok:false,reasons:reasons};
+  var feathers=Math.round(run.feathers),misses=Math.round(run.misses);
+  var dist=Math.floor(run.distance),dur=run.duration;
+  var cap=isFinite(run.speedCap)&&run.speedCap>0?run.speedCap:34;
+  if(run.monotonicOk===false)bad("not-monotonic");
+  /* tracker cross-checks: counts the game itself tallied */
+  if(isFinite(run.guardFeathers)&&run.guardFeathers!==feathers)
+    bad("feather-count");
+  if(isFinite(run.guardMisses)&&run.guardMisses!==misses)
+    bad("miss-count");
+  if(isFinite(run.ringsPassed)&&
+     feathers+misses!==Math.round(run.ringsPassed))
+    bad("rings-passed");
+  if(isFinite(run.ringsTotal)&&run.mode==="level"&&
+     feathers+misses>run.ringsTotal)bad("too-many-rings");
+  if(isFinite(run.ringsTotal)&&run.mode==="endless"&&
+     isFinite(run.ringsPassed)&&run.ringsPassed>run.ringsTotal)
+    bad("rings-not-spawned");
+  if(run.mode==="endless"&&misses>3)bad("too-many-misses");
+  /* rings are 23m+ apart: nobody passes them instantly */
+  if(dur<(feathers+misses)*0.35)bad("rings-too-fast");
+  /* score is a formula, not a free number */
+  if(run.mode==="endless"){
+    if(!isFinite(run.score)||
+       Math.abs(run.score-(feathers*100+dist))>2)bad("score-formula");
+    /* tracker integrated the same distance independently */
+    if(isFinite(run.guardDistance)&&
+       Math.abs(run.guardDistance-dist)>Math.max(30,dist*0.08))
+      bad("distance-mismatch");
+  }
+  /* distance vs active time: speed is clamped in flightStep
+     (min 7, max = cap; endless cap tops out at 34), so the
+     average can never leave a wide band around that. Wind and
+     feather boosts are already inside the clamp. */
+  var travel=isFinite(run.guardDistance)?run.guardDistance:dist;
+  if(dur>0.5||travel>30){
+    if(travel>dur*(cap+6)+30)bad("distance-too-far");
+    if(dur>3&&travel<dur*4.2-25)bad("distance-too-short");
+  }
+  if(run.mode==="endless"&&dist>dur*37+30)bad("endless-too-far");
+  /* a level finish means the owl really covered the course */
+  if(run.mode==="level"&&isFinite(run.finishDistance)&&
+     travel<run.finishDistance*0.72)bad("course-not-covered");
+  /* sampled speed never beats the cap + boost allowance */
+  if(isFinite(run.maxSpeed)&&run.maxSpeed>cap+3.5)bad("speed-cap");
+  /* active time cannot outrun the wall clock (speed hacks);
+     pauses / hidden tab only make wall time longer, never fail */
+  if(isFinite(run.wallDuration)&&dur>run.wallDuration+6)
+    bad("clock");
+  return{ok:reasons.length===0,reasons:reasons};
+}
+/*ANTI-CHEAT-END*/
+
 var owlProgress={flight:{1:{best:0,stars:0,feathers:0},
     2:{best:0,stars:0,feathers:0},3:{best:0,stars:0,feathers:0}},
   endless:{bestScore:0,bestFeathers:0,bestDist:0},
+  playerName:"OWL",
+  /* scope "device" now; the public board later keeps the same
+     entry shape and adds server validation before accepting */
+  leaderboard:{scope:"device",entries:[]},
   owl:{color:0,hatType:"none",gloves:false}};
 try{
   var _saved=JSON.parse(localStorage.getItem("owlGameProgressV1")||"null");
@@ -2380,6 +2561,13 @@ try{
       if(_saved.flight&&_saved.flight[n])
         owlProgress.flight[n]=_saved.flight[n]});
     if(_saved.endless)owlProgress.endless=_saved.endless;
+    if(_saved.playerName)owlProgress.playerName=_saved.playerName;
+    if(_saved.leaderboard){
+      owlProgress.leaderboard=Array.isArray(_saved.leaderboard)?
+        {scope:"device",entries:_saved.leaderboard}:_saved.leaderboard;
+      if(!Array.isArray(owlProgress.leaderboard.entries))
+        owlProgress.leaderboard.entries=[];
+    }
     if(_saved.owl)owlProgress.owl=_saved.owl;
   }
   /* migrate the old single-course best time into Level 1 */
@@ -2389,9 +2577,136 @@ try{
     owlProgress.flight[1].stars=Math.max(1,owlProgress.flight[1].stars||0);
   }
 }catch(e){}
+function stampProgressChecks(){
+  [1,2,3].forEach(function(n){
+    owlProgress.flight[n].check=
+      levelChecksum(n,owlProgress.flight[n])});
+  owlProgress.endless.check=endlessChecksum(owlProgress.endless);
+  owlProgress.leaderboard.entries.forEach(function(e){
+    e.check=entryChecksum(e)});
+}
 function saveProgress(){
+  stampProgressChecks();
   try{localStorage.setItem("owlGameProgressV1",
     JSON.stringify(owlProgress))}catch(e){}
+}
+/* Tamper-evident saves: a record whose checksum no longer
+   matches its fields was hand-edited — drop/reset it instead of
+   showing it. Records saved before checksums existed (no check
+   field) are trusted once and stamped on the next save, so
+   existing unlocks and bests survive the update. */
+function entryLooksValid(e){
+  if(!e||typeof e!=="object")return false;
+  if(!sanitizePlayerName(e.name).ok)return false;
+  if(!isFinite(e.score)||!isFinite(e.distance)||
+     !isFinite(e.feathers)||e.score<0||e.distance<0)return false;
+  if(Math.abs(e.score-(Math.round(e.feathers)*100+
+     Math.floor(e.distance)))>2)return false;
+  return e.check===entryChecksum(e);
+}
+function verifySavedProgress(){
+  var changed=false;
+  var cleanName=sanitizePlayerName(owlProgress.playerName);
+  if(!cleanName.ok){owlProgress.playerName="OWL";changed=true}
+  else if(cleanName.name!==owlProgress.playerName){
+    owlProgress.playerName=cleanName.name;changed=true}
+  var kept=owlProgress.leaderboard.entries.filter(entryLooksValid);
+  kept.sort(function(a,b){return b.score-a.score||
+    String(a.date).localeCompare(String(b.date))});
+  kept=kept.slice(0,5);
+  if(kept.length!==owlProgress.leaderboard.entries.length)
+    changed=true;
+  owlProgress.leaderboard.entries=kept;
+  [1,2,3].forEach(function(n){
+    var rec=owlProgress.flight[n];
+    if(rec.check&&rec.check!==levelChecksum(n,rec)){
+      owlProgress.flight[n]={best:0,stars:0,feathers:0};
+      changed=true;
+    }
+  });
+  var er=owlProgress.endless;
+  if(er.check&&er.check!==endlessChecksum(er)){
+    owlProgress.endless={bestScore:0,bestFeathers:0,bestDist:0};
+    changed=true;
+  }
+  if(changed)saveProgress();
+  return changed;
+}
+verifySavedProgress();
+
+/* ---- Local Top 5 board ---- */
+var lastBoardEntryId=null,lastRunValid=true,lastRunNote="";
+function escapeHtml(t){
+  return String(t).replace(/[&<>"']/g,function(c){
+    return{"&":"&amp;","<":"&lt;",">":"&gt;",
+      '"':"&quot;","'":"&#39;"}[c]});
+}
+function boardEntries(){
+  return owlProgress.leaderboard.entries.filter(entryLooksValid)
+    .sort(function(a,b){return b.score-a.score||
+      String(a.date).localeCompare(String(b.date))}).slice(0,5);
+}
+function qualifiesForBoard(score){
+  if(!(score>0))return false;
+  var board=boardEntries();
+  return board.length<5||score>board[board.length-1].score;
+}
+function addBoardEntry(run){
+  /* run must already have passed validateFlightRun */
+  if(!qualifiesForBoard(run.score))return null;
+  var entry={
+    id:"e"+Date.now().toString(36)+
+      Math.floor(Math.random()*1e6).toString(36),
+    name:owlProgress.playerName,
+    score:Math.round(run.score),
+    distance:Math.floor(run.distance),
+    feathers:Math.round(run.feathers),
+    misses:Math.round(run.misses),
+    duration:Math.round(run.duration*10)/10,
+    date:new Date().toISOString(),
+    mode:"endless",version:1,check:""
+  };
+  entry.check=entryChecksum(entry);
+  owlProgress.leaderboard.entries.push(entry);
+  owlProgress.leaderboard.entries=boardEntries();
+  lastBoardEntryId=entry.id;
+  saveProgress();
+  return entry;
+}
+function boardDateText(iso){
+  var d=new Date(iso);
+  if(isNaN(d.getTime()))return"";
+  return d.toLocaleDateString(undefined,
+    {month:"short",day:"numeric",year:"numeric"});
+}
+function boardRowsHtml(highlightId){
+  var board=boardEntries(),medals=["🥇","🥈","🥉","4","5"];
+  if(!board.length)
+    return "<div class='boardEmpty'>No endless runs on this device yet. "+
+      "Finish Storm Clouds to unlock Endless Flight ∞, then chase "+
+      "the top spot.</div>";
+  return board.map(function(e,i){
+    return "<div class='boardRow"+
+      (e.id===highlightId?" newEntry":"")+"'>"+
+      "<span class='rank'>"+medals[i]+"</span>"+
+      "<span class='who'><span class='nm'>"+escapeHtml(e.name)+
+      (e.id===highlightId?" · NEW":"")+"</span>"+
+      "<span class='meta' style='display:block'>🪶 "+e.feathers+
+      " · "+e.distance+"m"+
+      (boardDateText(e.date)?" · "+boardDateText(e.date):"")+
+      "</span></span>"+
+      "<span class='pts'>"+e.score+"<small>SCORE</small></span></div>";
+  }).join("");
+}
+function refreshLeaderboard(){
+  var hub=$("hubBoard");
+  if(hub)hub.innerHTML=boardRowsHtml(null);
+  var best=$("hubBest");
+  if(best)best.innerHTML=owlProgress.endless.bestScore>0?
+    "Your best: <b>"+owlProgress.endless.bestScore+"</b>":"";
+  var input=$("playerNameInput");
+  if(input&&document.activeElement!==input)
+    input.value=owlProgress.playerName;
 }
 function flightUnlocked(n){
   return n<=1||owlProgress.flight[n-1].best>0}
@@ -5186,6 +5501,7 @@ function endGame(won){
     (bonusCount===3?"<br><b>Perfect run — every feather, and out.</b>":"");
   $("replayBtn").textContent="Play again";
   $("nextBtn").classList.add("hidden");
+  $("endBoard").classList.add("hidden");
   vrHideDrawPanel();vrRefreshMenu();
   setTimeout(function(){$("endOverlay").classList.remove("hidden")},500);
 }
@@ -5224,6 +5540,7 @@ function finishCaught(){
     "Peak noise <b>"+Math.round(peakNoise*100)+"%</b> &nbsp;·&nbsp; Time heard <b>"+fmtTime(heardTime)+"</b>";
   $("replayBtn").textContent="Try again — quieter";
   $("nextBtn").classList.add("hidden");
+  $("endBoard").classList.add("hidden");
   $("endOverlay").classList.remove("hidden");
 }
 var _jumpFwd=new THREE.Vector3(),_jumpHead=new THREE.Vector3(),
@@ -5436,6 +5753,110 @@ function endlessNextTarget(prev){
     y:clamp(prev.y+(Math.random()-0.5)*23,15,40),
     z:prev.z-spacing,state:"waiting"};
 }
+/* Run tracker for anti-cheat: tallies the run independently of
+   the display counters (feathers/misses it saw happen, distance
+   integrated from speed, peak speed, monotonic time/distance).
+   Paused and tab-hidden time never reaches elapsed/flightDist —
+   updateFlight only runs while playing and dt is clamped — so
+   validation compares against active time only. */
+var runGuard={wallStart:0,pausedMs:0,pausedAt:0,hiddenAt:0,
+  guardDistance:0,guardFeathers:0,guardMisses:0,maxSpeed:0,
+  lastDist:0,lastElapsed:0,monotonicOk:true};
+function runGuardReset(){
+  runGuard.wallStart=performance.now();
+  runGuard.pausedMs=0;runGuard.pausedAt=0;runGuard.hiddenAt=0;
+  runGuard.guardDistance=0;runGuard.guardFeathers=0;
+  runGuard.guardMisses=0;runGuard.maxSpeed=0;
+  runGuard.lastDist=0;runGuard.lastElapsed=0;
+  runGuard.monotonicOk=true;
+  lastBoardEntryId=null;lastRunValid=true;lastRunNote="";
+}
+function runGuardSample(dt){
+  var F=flightState;
+  if(!F.launched)return;
+  runGuard.guardDistance+=F.speed*dt;
+  if(F.speed>runGuard.maxSpeed)runGuard.maxSpeed=F.speed;
+  if(flightDist<runGuard.lastDist-0.001||
+     elapsed<runGuard.lastElapsed-0.001)
+    runGuard.monotonicOk=false;
+  runGuard.lastDist=Math.max(runGuard.lastDist,flightDist);
+  runGuard.lastElapsed=Math.max(runGuard.lastElapsed,elapsed);
+}
+function runGuardPauseStart(){
+  if(!runGuard.pausedAt)runGuard.pausedAt=performance.now();
+}
+function runGuardPauseEnd(){
+  if(runGuard.pausedAt){
+    runGuard.pausedMs+=performance.now()-runGuard.pausedAt;
+    runGuard.pausedAt=0;
+  }
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)runGuard.hiddenAt=performance.now();
+  else if(runGuard.hiddenAt){
+    runGuard.pausedMs+=performance.now()-runGuard.hiddenAt;
+    runGuard.hiddenAt=0;
+  }
+});
+function buildRunRecord(){
+  return{
+    mode:flightEndless?"endless":"level",
+    level:flightLevel,
+    /* tracked score, checked against the formula — not recomputed
+       here, or the formula check would prove nothing */
+    score:flightScore,
+    distance:flightEndless?flightDist:runGuard.guardDistance,
+    feathers:flightCount,misses:flightMissed,
+    ringsPassed:flightNext,ringsTotal:flightTargets.length,
+    duration:elapsed,
+    wallDuration:runGuard.wallStart?
+      (performance.now()-runGuard.wallStart)/1000:elapsed,
+    maxSpeed:runGuard.maxSpeed,
+    speedCap:flightEndless?34:FLIGHT_LEVELS[flightLevel].maxSpeed,
+    guardDistance:runGuard.guardDistance,
+    guardFeathers:runGuard.guardFeathers,
+    guardMisses:runGuard.guardMisses,
+    monotonicOk:runGuard.monotonicOk,
+    finishDistance:flightEndless?0:
+      Math.abs(FLIGHT_LEVELS[flightLevel].finish.z-FLIGHT_PERCH.z)
+  };
+}
+function renderEndBoard(highlightId,showRename){
+  var el=$("endBoard");
+  el.innerHTML="<p class='boardTitle'>🏆 TOP 5 — THIS DEVICE</p>"+
+    boardRowsHtml(highlightId)+
+    (showRename?
+      "<div class='nameRow'><input id='endNameInput' maxlength='12' "+
+      "autocomplete='off' autocapitalize='characters' "+
+      "spellcheck='false' aria-label='Leaderboard name'>"+
+      "<button id='endNameSave'>Save name</button></div>"+
+      "<p id='endNameNote'>You made the board! This name is saved "+
+      "for next time too.</p>":"")+
+    "<div class='boardFoot'><span>"+
+    (owlProgress.endless.bestScore>0?
+      "Your best: <b>"+owlProgress.endless.bestScore+"</b>":"")+
+    "</span><span>Public leaderboard coming later</span></div>";
+  el.classList.remove("hidden");
+  if(showRename){
+    var input=$("endNameInput");
+    input.value=owlProgress.playerName;
+    var save=function(){
+      var clean=sanitizePlayerName(input.value);
+      if(!clean.ok){$("endNameNote").textContent=clean.error;return}
+      owlProgress.playerName=clean.name;
+      var entry=owlProgress.leaderboard.entries.filter(
+        function(e){return e.id===highlightId})[0];
+      if(entry){entry.name=clean.name;entry.check=entryChecksum(entry)}
+      saveProgress();refreshLeaderboard();
+      renderEndBoard(highlightId,true);
+      $("endNameNote").textContent="Saved as "+clean.name+".";
+    };
+    $("endNameSave").addEventListener("click",save);
+    input.addEventListener("keydown",function(e){
+      if(e.key==="Enter"){e.preventDefault();save()}
+    });
+  }
+}
 function resetFlight(){
   var F=flightState;
   F.x=FLIGHT_PERCH.x;F.y=FLIGHT_PERCH.y;F.z=FLIGHT_PERCH.z;
@@ -5445,6 +5866,7 @@ function resetFlight(){
   flightScore=0;flightDist=0;flightWindX=0;flightGustCd=0;
   flightLightningT=5+Math.random()*5;flightFlash=0;
   elapsed=0;flightFlapImpulse=0;flightFlapTimer=0;flightPitchVis=0;
+  runGuardReset();
   noise=0;vhsTarget=0;
   if(flightEndless){
     FLIGHT.cruise=12.5;FLIGHT.maxSpeed=27;flightCollectR=4.2;
@@ -5560,42 +5982,54 @@ function finishFlight(){
   $("hud").classList.add("hidden");
   sfx("win");vrPulse(0.5,160);
   var n=flightLevel,rec=owlProgress.flight[n];
+  var verdict=validateFlightRun(buildRunRecord());
+  lastRunValid=verdict.ok;
+  lastRunNote=verdict.ok?"":"Run didn't validate — best time not saved.";
   var firstFinish=!(rec.best>0);
   var stars=flightStarsFor(n,flightCount,elapsed);
-  flightNewBest=firstFinish||elapsed<rec.best;
-  if(flightNewBest)rec.best=elapsed;
-  rec.stars=Math.max(rec.stars||0,stars);
-  rec.feathers=Math.max(rec.feathers||0,flightCount);
-  saveProgress();
+  flightNewBest=verdict.ok&&(firstFinish||elapsed<rec.best);
+  if(verdict.ok){
+    if(flightNewBest)rec.best=elapsed;
+    rec.stars=Math.max(rec.stars||0,stars);
+    rec.feathers=Math.max(rec.feathers||0,flightCount);
+    saveProgress();
+  }
+  var earnedStars="";
+  for(var si=0;si<3;si++)earnedStars+=si<stars?"★":"☆";
   var unlocks=[];
-  if(firstFinish&&n<3)unlocks.push("Unlocked Level "+(n+1)+" · "+
+  if(verdict.ok&&firstFinish&&n<3)unlocks.push("Unlocked Level "+(n+1)+" · "+
     FLIGHT_LEVELS[n+1].name+" ("+FLIGHT_LEVELS[n+1].diff+")");
-  if(firstFinish&&n===3)unlocks.push("Unlocked Endless Flight ∞ — "+
+  if(verdict.ok&&firstFinish&&n===3)unlocks.push("Unlocked Endless Flight ∞ — "+
     "faster, tighter and windier the further you go");
-  if(firstFinish&&n===1)unlocks.push("Unlocked the Crown hat");
-  if(firstFinish&&n===2)unlocks.push("Unlocked Golden wings");
-  if(firstFinish&&n===3)unlocks.push(
+  if(verdict.ok&&firstFinish&&n===1)unlocks.push("Unlocked the Crown hat");
+  if(verdict.ok&&firstFinish&&n===2)unlocks.push("Unlocked Golden wings");
+  if(verdict.ok&&firstFinish&&n===3)unlocks.push(
     "Unlocked the Storm Hood + Storm Grey wings");
   $("endTitle").textContent=FLIGHT_LEVELS[n].name+" complete";
   $("endStats").innerHTML=
     "<span style='font-size:26px;color:#ffd76a;letter-spacing:.2em'>"+
-    starsText(n)+"</span><br>"+
+    earnedStars+"</span><br>"+
     "Time <b>"+fmtTimeT(elapsed)+"</b> &nbsp;·&nbsp; Feathers <b>"+
     flightCount+"/"+flightTargets.length+"</b>"+
     (flightMissed?" &nbsp;·&nbsp; Missed <b>"+flightMissed+"</b>":"")+"<br>"+
-    "Best <b>"+fmtTimeT(rec.best)+"</b>"+
+    (rec.best>0?"Best <b>"+fmtTimeT(rec.best)+"</b>":"No saved best yet")+
     (flightNewBest?" &nbsp;·&nbsp; <b>New best time!</b>":"")+
     (flightCount===flightTargets.length?
       "<br><b>Every feather. Perfect flight.</b>":"")+
-    (unlocks.length?"<br><b>"+unlocks.join("<br>")+"</b>":"");
+    (unlocks.length?"<br><b>"+unlocks.join("<br>")+"</b>":"")+
+    (lastRunNote?"<br><b>"+lastRunNote+"</b>":"");
+  $("endBoard").classList.add("hidden");
   $("replayBtn").textContent="Fly again";
   var nextBtn=$("nextBtn");
-  if(n<3){nextBtn.textContent="Next: "+FLIGHT_LEVELS[n+1].name+" →";
+  if(n<3&&flightUnlocked(n+1)){
+    nextBtn.textContent="Next: "+FLIGHT_LEVELS[n+1].name+" →";
     nextBtn.classList.remove("hidden");
     nextBtn.onclick=function(){startFlight(n+1,false)};}
-  else{nextBtn.textContent="Endless Flight ∞ →";
+  else if(n===3&&endlessUnlocked()){
+    nextBtn.textContent="Endless Flight ∞ →";
     nextBtn.classList.remove("hidden");
     nextBtn.onclick=function(){startFlight(3,true)};}
+  else nextBtn.classList.add("hidden");
   refreshHubLevels();applyOwl();
   vrRefreshMenu();
   setTimeout(function(){$("endOverlay").classList.remove("hidden")},450);
@@ -5605,13 +6039,23 @@ function finishEndless(reason){
   $("controls").classList.add("hidden");
   $("hud").classList.add("hidden");
   sfx("win");vrPulse(0.5,160);
+  var record=buildRunRecord();
+  var verdict=validateFlightRun(record);
+  lastRunValid=verdict.ok;
+  lastRunNote=verdict.ok?"":"Run didn't validate — score not saved.";
   flightScore=flightCount*100+Math.floor(flightDist);
+  record.score=flightScore;
   var rec=owlProgress.endless;
-  flightNewBest=flightScore>rec.bestScore;
-  if(flightNewBest)rec.bestScore=flightScore;
-  rec.bestFeathers=Math.max(rec.bestFeathers,flightCount);
-  rec.bestDist=Math.max(rec.bestDist,Math.floor(flightDist));
-  saveProgress();
+  var newEntry=null;
+  flightNewBest=false;
+  if(verdict.ok){
+    flightNewBest=flightScore>rec.bestScore;
+    if(flightNewBest)rec.bestScore=flightScore;
+    rec.bestFeathers=Math.max(rec.bestFeathers,flightCount);
+    rec.bestDist=Math.max(rec.bestDist,Math.floor(flightDist));
+    newEntry=addBoardEntry(record);
+    saveProgress();
+  }else lastBoardEntryId=null;
   $("endTitle").textContent="Endless flight over";
   $("endStats").innerHTML=
     (reason==="misses"?"Three feathers slipped past in the dark.":
@@ -5621,7 +6065,10 @@ function finishEndless(reason){
     Math.floor(flightDist)+"m</b><br>"+
     "Best score <b>"+rec.bestScore+"</b>"+
     (flightNewBest?" &nbsp;·&nbsp; <b>New best!</b>":"")+
-    "<br>It only gets faster, tighter and windier out there.";
+    (newEntry?"<br><b>🏆 Top 5 on this device!</b>":"")+
+    (lastRunNote?"<br><b>"+lastRunNote+"</b>":
+      "<br>It only gets faster, tighter and windier out there.");
+  renderEndBoard(newEntry?newEntry.id:null,!!newEntry);
   $("replayBtn").textContent="Fly endless again";
   $("nextBtn").classList.add("hidden");
   refreshHubLevels();
@@ -5740,6 +6187,7 @@ function updateFlight(dt,t){
       syncDynRings();
     }
   }
+  runGuardSample(dt);
   player.x=F.x;player.z=F.z;player.speedNow=F.speed;
   if(!vrActive)player.yaw=F.yaw;
   player.height=F.y;
@@ -5786,7 +6234,7 @@ function updateFlight(dt,t){
           ring.mat.color.set(0x7fe0b2);ring.mat.emissive.set(0x2e7d5b);
           ring.mat.opacity=0.35;
         }
-        flightCount++;flightNext++;
+        flightCount++;flightNext++;runGuard.guardFeathers++;
         /* further you get, faster you fly: cruise climbs with
            every feather in levels too (endless ramps by distance) */
         if(!flightEndless)FLIGHT.cruise=
@@ -5807,7 +6255,7 @@ function updateFlight(dt,t){
           mring.mat.color.set(0x5a6474);mring.mat.emissive.set(0x1a2028);
           mring.mat.opacity=0.4;
         }
-        flightMissed++;flightNext++;
+        flightMissed++;flightNext++;runGuard.guardMisses++;
         sfx("fabric",0,0.7);
         if(flightEndless&&flightMissed>=3){
           finishEndless("misses");return;
@@ -6033,8 +6481,27 @@ function refreshHubLevels(){
     "Feather Flight · "+FLIGHT_LEVELS[cont.level].name;
   $("startFlightTop").textContent=label;
   $("startFlightBtn").textContent=label;
+  refreshLeaderboard();
 }
 refreshHubLevels();
+(function wirePlayerName(){
+  var input=$("playerNameInput"),note=$("playerNameNote");
+  if(!input)return;
+  input.value=owlProgress.playerName;
+  function save(){
+    var clean=sanitizePlayerName(input.value);
+    if(!clean.ok){note.textContent=clean.error;
+      input.value=owlProgress.playerName;return}
+    owlProgress.playerName=clean.name;
+    input.value=clean.name;
+    saveProgress();refreshLeaderboard();
+    note.textContent="Saved — you will fly as "+clean.name+".";
+  }
+  $("playerNameSave").addEventListener("click",save);
+  input.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){e.preventDefault();save()}
+  });
+})();
 
 $("micBtn").addEventListener("click",enableMic);
 $("startBtn").addEventListener("click",startGame);
@@ -6053,7 +6520,7 @@ function tapButton(id,fn){
   });
 }
 function pauseGame(){
-  if(state!=="playing")return;state="paused";
+  if(state!=="playing")return;state="paused";runGuardPauseStart();
   $("pauseSub").textContent=gameMode==="flight"?
     flightLevelName()+" — holding in the night air. The clock is stopped.":
     "It waits. Quietly, for once.";
@@ -6063,7 +6530,8 @@ function pauseGame(){
 }
 tapButton("btnPause",pauseGame);
 $("resumeBtn").addEventListener("click",function(){
-  state="playing";$("pauseOverlay").classList.add("hidden");initAudio();vrRefreshMenu();
+  state="playing";runGuardPauseEnd();
+  $("pauseOverlay").classList.add("hidden");initAudio();vrRefreshMenu();
 });
 $("restartBtn").addEventListener("click",startCurrentGame);
 $("pauseHubBtn").addEventListener("click",goHub);
@@ -6153,6 +6621,8 @@ function toggleFlashlight(){
 }
 tapButton("btnFlash",toggleFlashlight);
 window.addEventListener("keydown",function(e){
+  var tag=e.target&&e.target.tagName;
+  if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
   keys[e.key.toLowerCase()]=true;
   if(e.key==="Shift")sprintOn=true;
   if(e.key===" "&&gameMode==="flight"&&state==="playing"&&!e.repeat){
@@ -6169,6 +6639,8 @@ window.addEventListener("keydown",function(e){
   if(["arrowup","arrowdown","arrowleft","arrowright"," "].indexOf(e.key.toLowerCase())>=0)e.preventDefault();
 });
 window.addEventListener("keyup",function(e){
+  var tag=e.target&&e.target.tagName;
+  if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
   keys[e.key.toLowerCase()]=false;
   if(e.key==="Shift")sprintOn=false;
 });
@@ -6402,7 +6874,31 @@ var vrMenu=vrCanvasTex(1024,640);
 var vrMenuPanel=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.0625),
   new THREE.MeshBasicMaterial({map:vrMenu.tex,transparent:true,fog:false}));
 vrMenuPanel.visible=false;vrMenuPanel.renderOrder=6;scene.add(vrMenuPanel);
-var vrMenuButtons=[],vrMenuHover=-1;
+var vrMenuButtons=[],vrMenuHover=-1,vrShowBoard=false;
+/* Top 5 rows on the VR panel (view-only in headset; the name is
+   set on the 2D screen and VR runs use the saved name) */
+function vrDrawBoardRows(ctx,W,y,rowH){
+  var board=boardEntries(),medals=["🥇","🥈","🥉","4.","5."];
+  ctx.textAlign="center";
+  if(!board.length){
+    ctx.font="400 27px system-ui,sans-serif";ctx.fillStyle="#cdbf9f";
+    ctx.fillText("No endless runs on this device yet.",W/2,y+rowH);
+    ctx.fillText("Finish Storm Clouds to unlock Endless ∞.",W/2,y+rowH*2);
+    return;
+  }
+  board.forEach(function(e,i){
+    var ry=y+i*rowH,hot=e.id===lastBoardEntryId;
+    if(hot){
+      vrRoundRect(ctx,W/2-360,ry-rowH*0.72,720,rowH*0.92,16);
+      ctx.fillStyle="rgba(201,162,39,0.30)";ctx.fill();
+      ctx.strokeStyle="#ffd76a";ctx.lineWidth=2;ctx.stroke();
+    }
+    ctx.font="800 "+Math.round(rowH*0.62)+"px system-ui,sans-serif";
+    ctx.fillStyle=hot?"#ffd76a":"#f3ead8";
+    ctx.fillText(medals[i]+"  "+e.name+(hot?" · NEW":"")+"   "+
+      e.score+"   🪶"+e.feathers+" · "+e.distance+"m",W/2,ry);
+  });
+}
 function vrDrawMenu(){
   var ctx=vrMenu.ctx,W=1024,H=640;
   ctx.clearRect(0,0,W,H);
@@ -6410,7 +6906,8 @@ function vrDrawMenu(){
   ctx.fillStyle="rgba(8,12,20,0.93)";ctx.fill();
   ctx.strokeStyle="rgba(255,215,106,0.55)";ctx.lineWidth=3;ctx.stroke();
   ctx.textAlign="center";ctx.fillStyle="#f7ecd2";
-  var title=state==="hub"?"Owl Game":
+  var title=(state==="hub"&&vrShowBoard)?"🏆 Top 5 — this device":
+    state==="hub"?"Owl Game":
     state==="paused"?"Paused":
     (state==="won"&&gameMode==="flight"&&flightEndless)?
       "Endless flight over":
@@ -6443,7 +6940,14 @@ function vrDrawMenu(){
       ["move","Maze move: "+vrMoveNames[vrMoveMode]],
       ["swing",(vrMoveMode===1?"Arm swing: ":"Push: ")+vrSwingSensNames[vrSwingSensI]],
       ["turn","Turn: "+(vrSmoothTurn?"Smooth":"Snap 30°")],
-      ["vignette","Comfort vignette: "+(vrVignetteOn?"On":"Off")]];
+      ["vignette","Comfort vignette: "+(vrVignetteOn?"On":"Off")],
+      ["board","🏆 Top 5 — this device"]];
+    if(vrShowBoard){
+      sub="Endless Flight · you fly as "+owlProgress.playerName+
+        (owlProgress.endless.bestScore>0?
+          " · your best "+owlProgress.endless.bestScore:"");
+      btns=[["boardBack","Back"]];
+    }
   }else if(state==="paused"){
     sub=gameMode==="flight"?
       flightLevelName()+" — clock stopped.":
@@ -6456,13 +6960,16 @@ function vrDrawMenu(){
   }else if(state==="won"&&gameMode==="flight"&&flightEndless){
     sub="Score "+flightScore+" · Feathers "+flightCount+" · "+
       Math.floor(flightDist)+"m · Best "+
-      owlProgress.endless.bestScore+(flightNewBest?" · New best!":"");
+      owlProgress.endless.bestScore+(flightNewBest?" · New best!":"")+
+      (lastRunNote?" · "+lastRunNote:"");
     btns=[["again","Fly endless again"],["hub","Back to hub"]];
   }else if(state==="won"&&gameMode==="flight"){
     sub=starsText(flightLevel)+" Time "+fmtTimeT(elapsed)+
       " · Feathers "+flightCount+"/"+flightTargets.length+
-      " · Best "+fmtTimeT(owlProgress.flight[flightLevel].best)+
-      (flightNewBest?" · New best!":"");
+      (owlProgress.flight[flightLevel].best>0?
+        " · Best "+fmtTimeT(owlProgress.flight[flightLevel].best):"")+
+      (flightNewBest?" · New best!":"")+
+      (lastRunNote?" · "+lastRunNote:"");
     btns=[["again","Fly again"],
       flightLevel<3?["next","Next: "+
         FLIGHT_LEVELS[flightLevel+1].name+" →"]:
@@ -6476,10 +6983,12 @@ function vrDrawMenu(){
   }
   ctx.fillText(sub,W/2,136);
   vrMenuButtons=[];
-  var hubGrid=state==="hub";
+  var boardView=state==="hub"&&vrShowBoard;
+  var hubGrid=state==="hub"&&!boardView;
   var bw=hubGrid?452:640,bh=hubGrid?56:(btns.length>4?60:72),
       gap=hubGrid?10:(btns.length>4?11:16),
-      by=hubGrid?156:190;
+      by=hubGrid?156:(boardView?492:190);
+  if(boardView)bh=60;
   btns.forEach(function(b,i){
     var col=hubGrid?(i<5?0:1):0,row=hubGrid?(i<5?i:i-5):i;
     var x=hubGrid?(44+col*(bw+36)):(W-bw)/2,y=by+row*(bh+gap);
@@ -6495,8 +7004,13 @@ function vrDrawMenu(){
     ctx.font="800 "+(hubGrid?25:32)+"px system-ui,sans-serif";
     ctx.fillText(b[1],x+bw/2,y+bh/2+9);
   });
+  if(boardView)vrDrawBoardRows(ctx,W,196,54);
+  else if(state==="won"&&gameMode==="flight"&&flightEndless)
+    vrDrawBoardRows(ctx,W,392,31);
   ctx.font="400 24px system-ui,sans-serif";ctx.fillStyle="#cdbf9f";
-  var lines=state==="hub"?[
+  var lines=boardView?[
+    "Public leaderboard coming later · set your name on the 2D screen"]:
+    state==="hub"?[
     "Flight: Pines → Canyon → Storm → Endless ∞ (harder each step)",
     "Flap both wings down · tilt to bank · spread to glide · tuck to dive",
     "Maze: plant your wings and push · B pause · trigger picks"]:
@@ -6531,6 +7045,7 @@ function vrPlaceMenu(){
 }
 function vrRefreshMenu(){
   if(!vrMenuPanel)return;
+  if(state!=="hub")vrShowBoard=false;
   var show=vrActive&&(state==="hub"||state==="paused"||
     state==="won"||state==="caught");
   vrMenuPanel.visible=show;
@@ -6553,9 +7068,12 @@ function vrMenuAction(id){
   else if(id==="startFlight")startFlight();
   else if(id==="again"||id==="restart")startCurrentGame();
   else if(id==="resume"){
-    state="playing";$("pauseOverlay").classList.add("hidden");vrRefreshMenu();
+    state="playing";runGuardPauseEnd();
+    $("pauseOverlay").classList.add("hidden");vrRefreshMenu();
   }
-  else if(id==="hub")goHub();
+  else if(id==="board"){vrShowBoard=true;vrMenuHover=-1;vrDrawMenu()}
+  else if(id==="boardBack"){vrShowBoard=false;vrMenuHover=-1;vrDrawMenu()}
+  else if(id==="hub"){vrShowBoard=false;goHub()}
   else if(id==="move"){vrMoveMode=(vrMoveMode+1)%3;vrSwingLevel=0;gorillaClearPlants();syncVrToggles();vrDrawMenu()}
   else if(id==="swing"){vrSwingSensI=(vrSwingSensI+1)%3;syncVrToggles();vrDrawMenu()}
   else if(id==="turn"){vrSmoothTurn=!vrSmoothTurn;syncVrToggles();vrDrawMenu()}
