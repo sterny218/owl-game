@@ -317,13 +317,13 @@
       <h2>META QUEST VR</h2>
       <ul>
         <li><b>On Quest:</b> open this game's share link in the <b>Quest Browser</b>, pick your owl and enable the mic here first, then tap the big green <b>Enter VR</b> button at the top. If it says VR is blocked in this framed page, tap <b>Open full-page for VR</b>, then tap <b>Enter VR</b> on the page that opens. Your choices carry into the headset.</li>
-        <li><b>Swing your long wings like running arms</b> to move where your head points — gentle swings walk quiet, a normal running swing sprints and gets loud. Alternating arms is fastest; one-arm swings still move you, slower, so you can aim the flashlight or carry the feather. Too hard or too easy? Change <b>Arm swing</b> sensitivity below (also in the VR menu). <b>Right stick</b> snap-turns · <b>right trigger</b> flashlight · <b>left trigger</b> use / draw on the door with the feather in your left wing.</li>
-        <li>Thumbstick movement is only an accessibility fallback (toggle below). <b>X</b> crouch (or really crouch) · <b>Y</b> hold to shout · <b>B</b> pause menu. Point the right controller and pull the trigger to pick menu buttons — the laser is for menus, never for moving.</li>
-        <li>Your <b>real voice</b> is noise in VR too, and <b>fast hand swings or slamming a hand down</b> spike the meter on your left wrist. Volume only — nothing is recorded.</li>
+        <li><b>Plant your long wings on the floor or walls and push</b> — Gorilla Tag style. Push one wing back, then the other, to run; push <b>both wings down</b> to hop; shove off a wall to turn a corner. Momentum carries you: lift your wings to glide, plant them to brake. You don't have to touch your real floor — reach low and it counts. <b>Gentle pushes are quiet, hard fast pushes are loud.</b> Too hard or too easy? Change <b>Push</b> strength below (also in the VR menu).</li>
+        <li>Arm-swing and thumbstick movement are options too (toggle below). <b>Right stick</b> snap-turns · <b>right trigger</b> flashlight · <b>left trigger</b> use / draw on the door with the feather in your left wing. <b>X</b> crouch (or really crouch) · <b>Y</b> hold to shout · <b>B</b> pause menu. Point the right controller and pull the trigger to pick menu buttons — the laser is for menus, never for moving.</li>
+        <li>Your <b>real voice</b> is noise in VR too, and <b>slamming a wing down</b> spikes the meter on your left wrist. Volume only — nothing is recorded.</li>
       </ul>
       <div class="toggleRow">
-        <button id="vrMoveToggle" class="on" aria-pressed="true">Move: Arm swing</button>
-        <button id="vrSwingToggle">Arm swing: Normal</button>
+        <button id="vrMoveToggle" class="on" aria-pressed="true">Move: Gorilla</button>
+        <button id="vrSwingToggle">Push: Normal</button>
         <button id="vrTurnToggle" aria-pressed="false">Turn: Snap 30°</button>
         <button id="vrVignetteToggle" class="on" aria-pressed="true">Comfort vignette: On</button>
       </div>
@@ -2413,8 +2413,11 @@ function readMic(){
 /* ---------------- Game state ---------------- */
 var state="hub"; /* hub | playing | paused | jumpscare | won | caught */
 var vrActive=false,vrSmoothTurn=false,vrVignetteOn=true,vrSprintHeld=false;
-var vrArmMove=true; /* arm-swing locomotion primary; stick is fallback */
-/* arm-swing sensitivity: Low / Normal (default) / High gain */
+var vrMoveMode=0; /* 0 Gorilla (default) | 1 arm swing | 2 thumbstick */
+var vrMoveNames=["Gorilla","Arm swing","Thumbstick"];
+var gorillaActive=false; /* physics locomotion driving this frame */
+/* sensitivity Low / Normal / High: push strength in Gorilla mode,
+   arm-swing gain in swing mode — shared by hub card and VR menu */
 var vrSwingSens=[0.72,1,1.38],vrSwingSensNames=["Low","Normal","High"];
 var vrSwingSensI=1;
 var vrYaw=0,vrDesiredYaw=0,vrYawPending=false,vrFloorSpace=true;
@@ -2459,6 +2462,7 @@ function setObjective(){
 function resetGame(){
   var sp=tileToWorld(startTile.x,startTile.z);
   player.x=sp.x;player.z=sp.z;player.pitch=0;player.height=1.55;player.speedNow=0;
+  gorillaReset();gorillaActive=false;
   /* face into the maze along the open neighbour */
   var ns=neighbors(startTile.x,startTile.z);
   if(ns.length)player.yaw=Math.atan2(-(ns[0][0]-startTile.x),-(ns[0][1]-startTile.z));
@@ -2687,6 +2691,7 @@ function updateJumpScare(dt){
 }
 function goHub(){
   state="hub";drawing=false;vhsTarget=0;jumpT=0;
+  gorillaReset();gorillaActive=false;
   $("hud").classList.add("hidden");$("controls").classList.add("hidden");
   $("endOverlay").classList.add("hidden");$("pauseOverlay").classList.add("hidden");
   $("drawOverlay").classList.add("hidden");$("danger").style.opacity=0;
@@ -2844,8 +2849,8 @@ document.addEventListener("touchmove",function(e){
 document.addEventListener("gesturestart",function(e){e.preventDefault()});
 
 /* ---------------- Collision ---------------- */
-function collides(x,z){
-  var r=0.34,half=TILE/2;
+function collides(x,z,r){
+  r=r||0.34;var half=TILE/2;
   var tx0=Math.round(x/TILE+(TW-1)/2),tz0=Math.round(z/TILE+(TH-1)/2);
   for(var dz=-1;dz<=1;dz++)for(var dx=-1;dx<=1;dx++){
     var tx=tx0+dx,tz=tz0+dz;
@@ -2956,9 +2961,12 @@ function tryInteract(){
 
 /* ================================================================
    WebXR VR MODE (Meta Quest / Quest Browser)
-   Same game, same maze, same blind hunter. The rig carries
-   locomotion + snap-turn; your head is always your own (no forced
-   camera motion). Controllers are your wings: flashlight in the
+   Same game, same maze, same blind hunter. Default movement is
+   Gorilla Tag physics: plant your wings on floor/walls and push,
+   momentum carries you (arm swing / thumbstick are options). The
+   rig carries locomotion + snap-turn around your head; your head
+   is always your own (no forced camera motion). Controllers are
+   your wings: flashlight in the
    right, feather + wrist noise meter on the left. Bloom off,
    foveation on, framebuffer scaled — 72fps over fidelity.
    Everything here is feature-detected; phone/desktop play is
@@ -3074,8 +3082,8 @@ function vrDrawMenu(){
       (owlChoice.hat?" · wizard hat":"")+(owlChoice.gloves?" · gloves":"")+
       " · Mic "+(mic.on?"on — it hears you":"off");
     btns=[["start","Enter the maze"],
-      ["move","Move: "+(vrArmMove?"Arm swing":"Thumbstick")],
-      ["swing","Arm swing: "+vrSwingSensNames[vrSwingSensI]],
+      ["move","Move: "+vrMoveNames[vrMoveMode]],
+      ["swing",(vrMoveMode===1?"Arm swing: ":"Push: ")+vrSwingSensNames[vrSwingSensI]],
       ["turn","Turn: "+(vrSmoothTurn?"Smooth":"Snap 30°")],
       ["vignette","Comfort vignette: "+(vrVignetteOn?"On":"Off")]];
   }else if(state==="paused"){
@@ -3104,10 +3112,17 @@ function vrDrawMenu(){
     ctx.fillText(b[1],W/2,y+bh/2+11);
   });
   ctx.font="400 24px system-ui,sans-serif";ctx.fillStyle="#cdbf9f";
-  var lines=state==="hub"?[
+  var lines=state==="hub"?(vrMoveMode===0?[
+    "Plant your wings on the floor or walls and push to move",
+    "Push both wings down to hop · gentle pushes stay quiet",
+    "Right stick turn · R trigger light · L trigger use · X crouch · Y shout · B pause"]:
+    vrMoveMode===1?[
     "Swing your long wings like running arms — faster is louder",
     "Right stick turn · Right trigger flashlight · Left trigger use / draw",
-    "X crouch · Y shout · B pause · Voice and hand slams are noise"]:
+    "X crouch · Y shout · B pause · Voice and hand slams are noise"]:[
+    "Left stick moves where your head points — squeeze to sprint",
+    "Right stick turn · Right trigger flashlight · Left trigger use / draw",
+    "X crouch · Y shout · B pause · Voice and hand slams are noise"]):
     ["Point with the right controller, pull the trigger to choose."];
   lines.forEach(function(line,i){
     ctx.fillText(line,W/2,H-78+i*32-(lines.length-1)*16);
@@ -3143,7 +3158,7 @@ function vrMenuAction(id){
     state="playing";$("pauseOverlay").classList.add("hidden");vrRefreshMenu();
   }
   else if(id==="hub")goHub();
-  else if(id==="move"){vrArmMove=!vrArmMove;vrSwingLevel=0;syncVrToggles();vrDrawMenu()}
+  else if(id==="move"){vrMoveMode=(vrMoveMode+1)%3;vrSwingLevel=0;gorillaClearPlants();syncVrToggles();vrDrawMenu()}
   else if(id==="swing"){vrSwingSensI=(vrSwingSensI+1)%3;syncVrToggles();vrDrawMenu()}
   else if(id==="turn"){vrSmoothTurn=!vrSmoothTurn;syncVrToggles();vrDrawMenu()}
   else if(id==="vignette"){vrVignetteOn=!vrVignetteOn;syncVrToggles();vrDrawMenu()}
@@ -3379,8 +3394,20 @@ function vrPulse(strength,dur){
 }
 function vrSyncRig(){
   if(!vrActive)return;
-  rig.position.set(player.x,(vrFloorSpace?0:1.55)+vrCrouchY,player.z);
+  rig.position.set(player.x,(vrFloorSpace?0:1.55)+vrCrouchY+gorillaState.y,player.z);
   rig.rotation.y=vrYaw;
+}
+/* turn the rig around the player's head, not the rig origin, so
+   snap/smooth turns swing the world instead of shoving the body */
+function vrTurnBy(dYaw){
+  if(!dYaw)return;
+  var hx=camera.position.x,hz=camera.position.z;
+  var c0=Math.cos(vrYaw),s0=Math.sin(vrYaw);
+  var wx=player.x+hx*c0+hz*s0,wz=player.z-hx*s0+hz*c0;
+  vrYaw+=dYaw;
+  var c1=Math.cos(vrYaw),s1=Math.sin(vrYaw);
+  var nx=wx-(hx*c1+hz*s1),nz=wz-(-hx*s1+hz*c1);
+  if(!collides(nx,nz)){player.x=nx;player.z=nz}
 }
 function vrOnStartGame(){
   if(!vrActive)return;
@@ -3389,6 +3416,11 @@ function vrOnStartGame(){
   if(vrLaserDot)vrLaserDot.visible=false;
   vrWristPanel.visible=true;
   vrDesiredYaw=player.yaw;vrYawPending=true;vrCrouchY=0;vrSwingLevel=0;
+  gorillaReset();
+  if(vrMoveMode===0&&!gorillaHintShown){
+    gorillaHintShown=true;
+    toast("Plant your wings on the floor and push — gentle is quiet, hard is loud. Both down to hop.",4600);
+  }
   vrSetDanger(0);vrDrawWrist();
 }
 
@@ -3602,7 +3634,7 @@ function vrTryConfig(cfg){
   }).then(function(){
     vrLastError="";vrDiag();
     vrSetStatus("In VR — config "+vrSessionConfig+
-      ". Swing your arms to walk, right trigger flashlight, B for menu.");
+      ". Plant your wings and push to move, right trigger flashlight, B for menu.");
   }).catch(function(err){
     /* end a half-started session and wait for it to actually end
        before the next ladder step asks for a new one */
@@ -3676,6 +3708,7 @@ $("vrOpenFull").addEventListener("click",function(){
 });
 renderer.xr.addEventListener("sessionstart",function(){
   vrActive=true;vrCrouchY=0;vrDangerLevel=0;
+  gorillaReset();gorillaHintShown=false;
   vrSessionT=0;vrFrameEMA=14;vrQualityT=0;vrStepUpT=0;vrSteppedUp=false;
   ground.visible=false; /* enclosed maze: backdrop never seen in VR */
   if(starField)starField.visible=false;
@@ -3687,8 +3720,8 @@ renderer.xr.addEventListener("sessionstart",function(){
   hallLights.forEach(function(h){h.light.visible=false});
   vrDesiredYaw=player.yaw;vrYawPending=true;
   vrShowOpenFull(false);$("vrEnterMain").classList.remove("pulse");
-  vrSetStatus("In VR. Swing your arms to walk, right trigger flashlight, B for menu.");
-  toast("VR on. Swing your arms to walk — gentle is quiet, fast is loud. B menu.",4600);
+  vrSetStatus("In VR. Plant your wings and push to move, right trigger flashlight, B for menu.");
+  toast("VR on. Plant your wings on the floor and push — gentle is quiet, hard is loud. B menu.",4600);
   vrRefreshMenu();
 });
 renderer.xr.addEventListener("sessionend",function(){
@@ -3703,7 +3736,7 @@ renderer.xr.addEventListener("sessionend",function(){
   vrComfortMesh.visible=false;vrDangerMesh.visible=false;
   vrStaticMesh.visible=false;
   joyVec.x=0;joyVec.y=0;shoutHeld=false;vrSprintHeld=false;vrTurning=false;
-  vrSwingLevel=0;
+  vrSwingLevel=0;gorillaReset();gorillaActive=false;
   rig.position.set(0,0,0);rig.rotation.set(0,0,0);
   ground.visible=true;
   if(starField)starField.visible=true;
@@ -3720,10 +3753,10 @@ renderer.xr.addEventListener("sessionend",function(){
 function syncVrToggles(){
   var m=$("vrMoveToggle"),t=$("vrTurnToggle"),v=$("vrVignetteToggle"),
       sw=$("vrSwingToggle");
-  if(sw)sw.textContent="Arm swing: "+vrSwingSensNames[vrSwingSensI];
-  m.textContent="Move: "+(vrArmMove?"Arm swing":"Thumbstick");
-  m.classList.toggle("on",vrArmMove);
-  m.setAttribute("aria-pressed",vrArmMove);
+  if(sw)sw.textContent=(vrMoveMode===1?"Arm swing: ":"Push: ")+vrSwingSensNames[vrSwingSensI];
+  m.textContent="Move: "+vrMoveNames[vrMoveMode];
+  m.classList.toggle("on",vrMoveMode===0);
+  m.setAttribute("aria-pressed",vrMoveMode===0);
   t.textContent="Turn: "+(vrSmoothTurn?"Smooth":"Snap 30°");
   t.classList.toggle("on",vrSmoothTurn);
   t.setAttribute("aria-pressed",vrSmoothTurn);
@@ -3732,7 +3765,7 @@ function syncVrToggles(){
   v.setAttribute("aria-pressed",vrVignetteOn);
 }
 $("vrMoveToggle").addEventListener("click",function(){
-  vrArmMove=!vrArmMove;vrSwingLevel=0;syncVrToggles();
+  vrMoveMode=(vrMoveMode+1)%3;vrSwingLevel=0;gorillaClearPlants();syncVrToggles();
 });
 $("vrSwingToggle").addEventListener("click",function(){
   vrSwingSensI=(vrSwingSensI+1)%3;syncVrToggles();
@@ -3743,6 +3776,186 @@ $("vrTurnToggle").addEventListener("click",function(){
 $("vrVignetteToggle").addEventListener("click",function(){
   vrVignetteOn=!vrVignetteOn;syncVrToggles();
 });
+
+/* ---------- Gorilla Tag physics locomotion (default VR move) ----------
+   Plant a wing on the floor (reach low — virtual floor assist, no
+   need to touch your real floor) or against a wall, and the body
+   moves opposite the wing's real motion: push back to run, push
+   both down to hop, shove off walls, lift to glide on momentum,
+   plant to brake. No auto-forward from swing speed alone.
+   The pure step below is DOM/THREE-free so it can be simulated
+   headlessly; collidesFn(x,z,r) is the maze collision test. */
+/*GORILLA-PHYSICS-BEGIN*/
+function gClamp(v,a,b){return v<a?a:(v>b?b:v)}
+var GORILLA={thresh:[0.52,0.60,0.68],gain:[0.88,1.08,1.28],
+  gravity:8.6,softCap:4.65,hardCap:5.6,vyCap:3.4,
+  groundFriction:2.8,airDrag:0.12};
+function gorillaNoiseLevel(speed,pushNoise,floorMult){
+  var t=gClamp((speed-1.15)/(4.65-1.15),0,1);
+  var base=speed<0.15?0:0.045+0.635*t*t*(3-2*t);
+  return gClamp(Math.max(base,pushNoise||0)*(floorMult||1),0,1);
+}
+function gorillaMove(S,dx,dz,collidesFn){
+  if(dx){
+    if(!collidesFn(S.x+dx,S.z,0.34))S.x+=dx;
+    else{if(Math.abs(S.vx)>2.2)S.bump=Math.max(S.bump,Math.abs(S.vx));S.vx=0}
+  }
+  if(dz){
+    if(!collidesFn(S.x,S.z+dz,0.34))S.z+=dz;
+    else{if(Math.abs(S.vz)>2.2)S.bump=Math.max(S.bump,Math.abs(S.vz));S.vz=0}
+  }
+}
+/* S: {x,z,y(hop height),vx,vz,vy,speed,pushNoise,plantImpact,bump,landed}
+   hands: [{present,x,y(height over virtual floor, incl. hop),z,
+            vx,vy,vz (real hand velocity, body motion removed),planted}] */
+function gorillaStep(S,hands,dt,opts,collidesFn){
+  S.plantImpact=0;S.bump=0;S.landed=0;
+  if(dt<=0)return S;
+  dt=Math.min(dt,0.05);
+  var thresh=opts.thresh,gain=opts.gain,planted=[],i,h;
+  for(i=0;i<hands.length;i++){
+    h=hands[i];
+    if(!h||!h.present){if(h)h.planted=null;continue}
+    var inWall=collidesFn(h.x,h.z,h.planted==="wall"?0.20:0.14);
+    if(h.planted==="floor"){
+      if(h.y>thresh+0.14||h.vy>1.6)h.planted=null;
+    }else if(h.planted==="wall"){
+      if(!inWall)h.planted=null;
+    }
+    if(!h.planted){
+      if(inWall&&h.y>0.28&&h.y<2.7)h.planted="wall";
+      else if(h.y<=thresh&&h.vy<0.35)h.planted="floor";
+      if(h.planted){
+        var imp=h.planted==="floor"?
+          Math.max(0,-h.vy)+0.35*Math.hypot(h.vx,h.vz):
+          Math.hypot(h.vx,h.vy,h.vz);
+        var pn=gClamp((imp-0.55)*0.22,0,0.95);
+        if(pn>S.pushNoise)S.pushNoise=pn;
+        if(imp>S.plantImpact)S.plantImpact=imp;
+      }
+    }
+    if(h.planted)planted.push(h);
+  }
+  if(planted.length){
+    /* anchored wing(s): body moves opposite the real hand motion.
+       Vertical push is damped for one wing (running bounce stays
+       small) and full for two wings / wall shoves (hop / climb). */
+    var dx=0,dz=0,dy=0;
+    for(i=0;i<planted.length;i++){
+      h=planted[i];
+      var ddx=-h.vx*dt,ddy=-h.vy*dt,ddz=-h.vz*dt;
+      var dm=Math.hypot(ddx,ddy,ddz);
+      if(dm>0.4){var sc=0.4/dm;ddx*=sc;ddy*=sc;ddz*=sc}
+      dx+=ddx;dz+=ddz;
+      var vf=h.planted==="wall"?0.75:(planted.length>1?0.95:0.5);
+      dy+=ddy*vf;
+      var cont=gClamp((Math.hypot(h.vx,h.vy,h.vz)-1.7)*0.13,0,0.55);
+      if(cont>S.pushNoise)S.pushNoise=cont;
+    }
+    dx=dx/planted.length*gain;dz=dz/planted.length*gain;
+    dy=dy/planted.length*gain;
+    if(S.y<=0.001&&dy<0)dy=0; /* can't push through the floor */
+    dy=gClamp(dy,-0.09,0.09);
+    var dsp=Math.hypot(dx,dz),maxD=GORILLA.hardCap*dt;
+    if(dsp>maxD){dx*=maxD/dsp;dz*=maxD/dsp}
+    /* velocity tracks the push so release keeps the momentum */
+    S.vx+=(dx/dt-S.vx)*0.65;
+    S.vz+=(dz/dt-S.vz)*0.65;
+    S.vy+=(dy/dt-S.vy)*0.65;
+    S.vy=gClamp(S.vy,-2.5,GORILLA.vyCap);
+    gorillaMove(S,dx,dz,collidesFn);
+    S.y=Math.max(0,S.y+dy);
+  }else{
+    /* no wing planted: momentum, gravity, ground friction */
+    if(S.y>0.001||S.vy>0){
+      S.vy-=GORILLA.gravity*dt;
+      var drag=Math.exp(-GORILLA.airDrag*dt);S.vx*=drag;S.vz*=drag;
+    }else{
+      var fr=Math.exp(-GORILLA.groundFriction*dt);S.vx*=fr;S.vz*=fr;
+      if(Math.hypot(S.vx,S.vz)<0.05){S.vx=0;S.vz=0}
+      S.vy=0;
+    }
+    gorillaMove(S,S.vx*dt,S.vz*dt,collidesFn);
+    S.y+=S.vy*dt;
+    if(S.y<=0){
+      if(S.vy<-1.1)S.landed=-S.vy;
+      S.y=0;S.vy=0;
+    }
+  }
+  var sp=Math.hypot(S.vx,S.vz);
+  if(sp>GORILLA.softCap){ /* brief push peaks ok, sustained capped */
+    var damp=Math.exp(-dt*2.4);S.vx*=damp;S.vz*=damp;sp*=damp;
+  }
+  if(sp>GORILLA.hardCap){
+    S.vx*=GORILLA.hardCap/sp;S.vz*=GORILLA.hardCap/sp;sp=GORILLA.hardCap;
+  }
+  S.speed=sp;
+  S.pushNoise*=Math.exp(-dt*2.1);
+  if(S.pushNoise<0.01)S.pushNoise=0;
+  return S;
+}
+/*GORILLA-PHYSICS-END*/
+var gorillaState={x:0,z:0,y:0,vx:0,vz:0,vy:0,speed:0,pushNoise:0,
+  plantImpact:0,bump:0,landed:0};
+var gorillaHands=[
+  {present:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,planted:null},
+  {present:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,planted:null}];
+var gorillaBumpCd=0,gorillaHintShown=false;
+var vrPrevBodyY=0,vrBodyVelY=0,vrTurnRate=0;
+function gorillaClearPlants(){
+  gorillaHands[0].planted=null;gorillaHands[1].planted=null;
+}
+function gorillaReset(){
+  gorillaState.y=0;gorillaState.vx=0;gorillaState.vz=0;gorillaState.vy=0;
+  gorillaState.speed=0;gorillaState.pushNoise=0;gorillaClearPlants();
+}
+/* menus / drawing / other move modes: no plants, settle to floor */
+function gorillaSettle(dt){
+  gorillaClearPlants();
+  gorillaState.vx=0;gorillaState.vz=0;gorillaState.speed=0;
+  if(gorillaState.y>0){
+    gorillaState.vy-=GORILLA.gravity*dt;
+    gorillaState.y+=gorillaState.vy*dt;
+    if(gorillaState.y<=0){gorillaState.y=0;gorillaState.vy=0}
+  }else gorillaState.vy=0;
+  gorillaState.pushNoise*=Math.exp(-dt*2.1);
+}
+function gorillaPollStep(dt){
+  var S=gorillaState;S.x=player.x;S.z=player.z;
+  var ctrls=[vrLeft,vrRight];
+  for(var i=0;i<2;i++){
+    var c=ctrls[i],h=gorillaHands[i];
+    if(c&&c.hand&&c.hasPrev){
+      c.grip.getWorldPosition(_vrPos);
+      h.present=true;h.x=_vrPos.x;h.z=_vrPos.z;
+      h.y=_vrPos.y-vrCrouchY; /* over virtual floor, hop included */
+      h.vx=c.handVx||0;h.vy=c.vy||0;h.vz=c.handVz||0;
+    }else{h.present=false;h.planted=null}
+  }
+  gorillaStep(S,gorillaHands,dt,
+    {thresh:GORILLA.thresh[vrSwingSensI],gain:GORILLA.gain[vrSwingSensI]},
+    collides);
+  player.x=S.x;player.z=S.z;player.speedNow=S.speed;
+  if(S.plantImpact>0.9)
+    vrPulse(clamp(S.plantImpact*0.09,0.08,0.35),28);
+  if(S.plantImpact>2.9&&vrImpactCd<=0){
+    impactSpike=Math.max(impactSpike,
+      clamp(0.55+(S.plantImpact-2.9)*0.18,0.55,1));
+    vrImpactCd=0.4;sfx("bump",0,0.7);
+    toast("Hand slam! That echoed.",1500);
+  }
+  gorillaBumpCd-=dt;
+  if(S.bump>0&&gorillaBumpCd<=0){
+    gorillaBumpCd=0.5;
+    impactSpike=Math.max(impactSpike,clamp(0.5+S.bump*0.09,0.5,0.9));
+    sfx("bump",0,0.9);toast("Bump! That echoed.",1400);
+  }
+  if(S.landed>0){
+    impactSpike=Math.max(impactSpike,
+      clamp(0.12+S.landed*0.11,0.15,0.6));
+    sfx("step",0,0.5);vrPulse(0.25,45);
+  }
+}
 
 /* ---------- VR input: sticks, buttons, hand-velocity noise ---------- */
 var vrPads={left:null,right:null};
@@ -3833,7 +4046,7 @@ function vrPollInput(dt){
   if(state!=="playing")playerLight.position.copy(_vrHeadPos);
   if(vrYawPending){
     var headYaw=Math.atan2(-_vrDir.x,-_vrDir.z);
-    vrYaw+=vrDesiredYaw-headYaw;
+    vrTurnBy(vrDesiredYaw-headYaw);
     rig.rotation.y=vrYaw;rig.updateMatrixWorld(true);
     player.yaw=vrDesiredYaw;player.pitch=0;
     vrYawPending=false;vrMenuPlacePending=true;
@@ -3848,6 +4061,13 @@ function vrPollInput(dt){
   var playerVelX=dt>0?(player.x-vrPrevPlayerX)/dt:0;
   var playerVelZ=dt>0?(player.z-vrPrevPlayerZ)/dt:0;
   vrPrevPlayerX=player.x;vrPrevPlayerZ=player.z;
+  vrBodyVelY=dt>0?(gorillaState.y-vrPrevBodyY)/dt:0;
+  vrPrevBodyY=gorillaState.y;
+  vrTurnRate=0;
+  if(vrSmoothTurn&&state==="playing"&&!vrMenuPanel.visible){
+    vrReadAxes("right",vrAxR);
+    if(Math.abs(vrAxR[0])>0.15)vrTurnRate=-vrAxR[0]*1.45;
+  }
   /* hand velocity: fast swings and downward slams are impact noise,
      virtual locomotion and snap-turns are subtracted/suppressed */
   var fwdX=-Math.sin(player.yaw),fwdZ=-Math.cos(player.yaw);
@@ -3857,8 +4077,13 @@ function vrPollInput(dt){
     c.grip.getWorldPosition(_vrPos);
     if(c.hasPrev&&dt>0){
       var vx=(_vrPos.x-c.prevPos.x)/dt-playerVelX;
-      var vy=(_vrPos.y-c.prevPos.y)/dt;
+      var vy=(_vrPos.y-c.prevPos.y)/dt-vrBodyVelY;
       var vz=(_vrPos.z-c.prevPos.z)/dt-playerVelZ;
+      if(vrTurnRate){ /* smooth-turn rotation is not hand motion */
+        vx-=vrTurnRate*(_vrPos.z-_vrHeadPos.z);
+        vz+=vrTurnRate*(_vrPos.x-_vrHeadPos.x);
+      }
+      c.handVx=vx;c.handVz=vz;
       var speed=Math.hypot(vx,vy,vz);
       c.speed=speed;c.vy=vy;
       c.fwdVel=vx*fwdX+vz*fwdZ;
@@ -3869,8 +4094,10 @@ function vrPollInput(dt){
       c.speedPeak=Math.max(speed,c.speedPeak*Math.exp(-dt*2.4));
       /* arm-swing sprinting is loud through movement noise, not a
          constant impact spike — only a real downward slam or a wild
-         flail counts. Thumbstick mode keeps the old swing threshold. */
-      var slam=vrArmMove?((vy<-2.1&&speed>3.1)||speed>4.3):speed>2.35;
+         flail counts. Thumbstick keeps the old swing threshold;
+         Gorilla mode judges slams by plant impact instead. */
+      var slam=vrMoveMode===0?false:
+        (vrMoveMode===1?((vy<-2.1&&speed>3.1)||speed>4.3):speed>2.35);
       if(state==="playing"&&!drawing&&slam&&
          vrImpactCd<=0&&vrImpactSuppressT<=0){
         var spike=clamp(0.45+(speed-2.35)/2.2,0.45,1);
@@ -3880,25 +4107,46 @@ function vrPollInput(dt){
           toast("Hand slam! That echoed.",1500)}
         else sfx("scrape",0,0.35);
       }
-    }else{c.speed=0;c.speedSm=0;c.speedPeak=0;c.fwdVel=0}
+    }else{c.speed=0;c.speedSm=0;c.speedPeak=0;c.fwdVel=0;c.handVx=0;c.handVz=0;c.vy=0}
     c.prevPos.copy(_vrPos);c.hasPrev=true;
   }
 
   vrTurning=false;
   if(vrMenuPanel.visible){
     joyVec.x=0;joyVec.y=0;vrSprintHeld=false;shoutHeld=false;vrSwingLevel=0;
+    gorillaActive=false;gorillaSettle(dt);
     vrMenuHover();
     if(vrBtnEdge("right",0))vrMenuClick();
     else if(state==="paused"&&vrBtnEdge("right",5))
       vrMenuAction("resume");
   }else if(state==="playing"){
-    /* PRIMARY movement: swing your arms/wings, move where your
-       head points. Gentle swings walk quiet; fast big swings sprint
-       loud (movement noise does the rest). One arm still moves you,
-       slower — flashlight aiming and feather carrying keep working.
-       While drawing, only the free (right) arm swings, capped slow.
-       No pointer/laser locomotion, ever. */
-    if(vrArmMove){
+    /* right stick: snap turn (default) or smooth turn, pivoting
+       around your head so the world swings, not your body */
+    vrReadAxes("right",vrAxR);
+    if(vrSmoothTurn){
+      if(vrTurnRate){vrTurnBy(vrTurnRate*dt);vrTurning=true}
+    }else{
+      if(Math.abs(vrAxR[0])>0.72&&!vrSnapLatch){
+        vrTurnBy(-Math.sign(vrAxR[0])*Math.PI/6);
+        vrSnapLatch=true;vrTurning=true;vrImpactSuppressT=0.16;
+        gorillaClearPlants();
+        vrControllers.forEach(function(c){c.hasPrev=false});
+        vrPulse(0.2,35);
+      }
+      if(Math.abs(vrAxR[0])<0.3)vrSnapLatch=false;
+    }
+    /* PRIMARY movement: Gorilla Tag physics — plant your wings on
+       floor/walls and push; momentum carries you, no auto-forward.
+       Arm swing (move where your head points, gentle quiet, fast
+       loud, one arm slower) and thumbstick remain as options.
+       While drawing the body settles; no pointer locomotion, ever. */
+    if(vrMoveMode===0){
+      joyVec.x=0;joyVec.y=0;vrSwingLevel=0;
+      gorillaActive=!drawing;
+      if(drawing){gorillaClearPlants();gorillaSettle(dt)}
+      else gorillaPollStep(dt);
+    }else if(vrMoveMode===1){
+      gorillaActive=false;gorillaSettle(dt);
       /* Retuned so a NORMAL running arm swing reaches sprint:
          gentle swing ~0.3 level (quiet walk), brisk ~0.7 (fast
          quiet walk), running swing 0.85-1.0 (sprint, loud).
@@ -3927,27 +4175,16 @@ function vrPollInput(dt){
       joyVec.x=0;joyVec.y=-clamp(vrSwingLevel,0,1);
     }else{
       /* accessibility fallback: left thumbstick, head-relative */
+      gorillaActive=false;gorillaSettle(dt);
       vrSwingLevel=0;
       vrReadAxes("left",vrAxL);
       if(Math.hypot(vrAxL[0],vrAxL[1])<0.14){joyVec.x=0;joyVec.y=0}
       else{joyVec.x=vrAxL[0];joyVec.y=vrAxL[1]}
     }
-    /* right stick: snap turn (default) or smooth turn */
-    vrReadAxes("right",vrAxR);
-    if(vrSmoothTurn){
-      if(Math.abs(vrAxR[0])>0.15){
-        vrYaw-=vrAxR[0]*1.45*dt;vrTurning=true;
-      }
-    }else{
-      if(Math.abs(vrAxR[0])>0.72&&!vrSnapLatch){
-        vrYaw-=Math.sign(vrAxR[0])*Math.PI/6;
-        vrSnapLatch=true;vrTurning=true;vrImpactSuppressT=0.16;
-        vrPulse(0.2,35);
-      }
-      if(Math.abs(vrAxR[0])<0.3)vrSnapLatch=false;
-    }
-    vrSprintHeld=vrBtn("left",1)||vrBtn("right",1)||
-      (vrArmMove&&vrSwingLevel>0.78&&!drawing); /* squeeze or running swings */
+    vrSprintHeld=vrMoveMode===0?false:
+      (vrBtn("left",1)||vrBtn("right",1)||
+      (vrMoveMode===1&&vrSwingLevel>0.78&&!drawing));
+      /* squeeze or running swings; Gorilla speed is earned by pushing */
     shoutHeld=vrBtn("left",5);                        /* Y */
     if(shoutHeld&&!vrPrevShout)sfx("shout");
     vrPrevShout=shoutHeld;
@@ -3963,11 +4200,13 @@ function vrPollInput(dt){
     if(vrBtnEdge("right",5)){                         /* B */
       state="paused";$("pauseOverlay").classList.remove("hidden");
       joyVec.x=0;joyVec.y=0;vrSprintHeld=false;shoutHeld=false;
+      gorillaClearPlants();gorillaState.vx=0;gorillaState.vz=0;
       vrRefreshMenu();
     }
     if(drawing)vrTraceDraw();
   }else{
     joyVec.x=0;joyVec.y=0;vrSprintHeld=false;shoutHeld=false;
+    gorillaActive=false;gorillaSettle(dt);
   }
   ["left","right"].forEach(function(hand){ /* 2 iterations, fine */
     for(var i=0;i<8;i++)vrPrevBtn[hand][i]=vrBtn(hand,i);
@@ -4485,8 +4724,17 @@ function updatePlayer(dt){
   var mag=Math.hypot(fwd,str);
   if(mag>1){fwd/=mag;str/=mag;mag=1}
   crouchEff=crouchOn||(vrActive&&vrFloorSpace&&camera.position.y<1.18);
-  var mode=(crouchEff&&!vrSprintHeld)?"crouch":((sprintOn||vrSprintHeld)?"sprint":"walk");
-  var maxSpeed=mode==="crouch"?1.65:(mode==="sprint"?4.65:3.05);
+  var mode,maxSpeed;
+  if(gorillaActive){
+    /* Gorilla physics already moved the body in vrPollInput;
+       speedNow is the real body speed, mode follows it */
+    mode=player.speedNow>3.3?"sprint":
+      ((crouchEff&&player.speedNow<1.8)?"crouch":"walk");
+    maxSpeed=4.65;
+    if(player.speedNow>0.2)player.bobPhase+=dt*player.speedNow*2.1;
+  }else{
+  mode=(crouchEff&&!vrSprintHeld)?"crouch":((sprintOn||vrSprintHeld)?"sprint":"walk");
+  maxSpeed=mode==="crouch"?1.65:(mode==="sprint"?4.65:3.05);
   var sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);
   var vx=(-sin*fwd+cos*str)*maxSpeed;
   var vz=(-cos*fwd-sin*str)*maxSpeed;
@@ -4502,6 +4750,7 @@ function updatePlayer(dt){
   }
   player.speedNow=(movedX||movedZ)?intended*mag:0;
   if(player.speedNow>0.2)player.bobPhase+=dt*player.speedNow*2.1;
+  } /* end stick/keyboard movement */
 
   var pt=worldToTile(player.x,player.z);
   var hall=tileType(pt.x,pt.z);
@@ -4544,6 +4793,7 @@ function updatePlayer(dt){
   if(player.speedNow>0.4&&stepT<=0){
     stepT=mode==="sprint"?0.3:(mode==="crouch"?0.62:0.44);
     var fv=mode==="sprint"?0.55:(mode==="crouch"?0.12:0.3);
+    if(gorillaActive)fv*=0.55; /* wing plants make their own noise */
     sfx("step",0,fv*TYPES[hall].floorMult);
     if(hall==="scary"&&Math.random()<0.4)sfx("creak",0,0.7);
   }
@@ -4562,7 +4812,11 @@ function updatePlayer(dt){
      the quiet zone on every floor, sprint is clearly loud without
      maxing the meter. Voice and impacts are the big dangers. */
   var moveNoise=0;
-  if(player.speedNow>0.15){
+  if(gorillaActive){
+    /* body speed + plant/push impacts, floor trait applied */
+    moveNoise=gorillaNoiseLevel(player.speedNow,gorillaState.pushNoise,
+      floorMultAt(player.x,player.z));
+  }else if(player.speedNow>0.15){
     var base=mode==="crouch"?0.045:(mode==="sprint"?0.68:0.17);
     /* floor trait fades across hallway boundaries with the visuals */
     moveNoise=base*clamp(player.speedNow/maxSpeed+0.25,0,1)*
@@ -4612,9 +4866,9 @@ function updatePlayer(dt){
     /* head pose is the player's own; the rig carries locomotion.
        Button-crouch lowers the rig, real crouching just works. */
     vrCrouchY=lerp(vrCrouchY,crouchOn?-0.45:0,clamp(dt*7,0,1));
-    rig.position.set(player.x,(vrFloorSpace?0:1.55)+vrCrouchY,player.z);
+    rig.position.set(player.x,(vrFloorSpace?0:1.55)+vrCrouchY+gorillaState.y,player.z);
     rig.rotation.y=vrYaw;
-    player.height=(vrFloorSpace?camera.position.y:1.55)+vrCrouchY;
+    player.height=(vrFloorSpace?camera.position.y:1.55)+vrCrouchY+gorillaState.y;
     camera.getWorldPosition(_vrHeadPos);
     playerLight.position.copy(_vrHeadPos);
     var vrLightTarget=currentHall==="dark"?5.5:(currentHall==="bright"?10:
