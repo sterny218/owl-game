@@ -237,7 +237,7 @@
       <p id="vrStatus">Checking for a VR headset browser…</p>
       <p id="vrDiag"></p>
     </div>
-    <p class="sub">You are the owl. In <b>Maze Chase</b>, something blind is hunting in the hallways — it cannot see you,
+    <p class="sub">You are the owl. In <b>Maze Chase</b>, the <b>Moth Owl</b> is hunting in the hallways — a blind owl-thing with a white face, black-hole eyes and wings dragging behind it. It cannot see you,
       but it hears <b>everything</b>. In <b>Feather Flight</b>, flap out into the open night sky and chase
       golden feathers through the rings against the clock. No monster up there — just speed and height.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px">
@@ -286,7 +286,7 @@
           <h2>MINI-GAMES</h2>
           <button class="game sel" id="gameMaze">
             <span><span class="t">Maze Chase — Level 1</span>
-            <span class="d" style="display:block">Branching hallways, dead ends, one blind hunter. Find the feather, draw on the door, get out.</span></span>
+            <span class="d" style="display:block">Branching hallways, dead ends, one blind Moth Owl. Find the feather, draw on the door, get out.</span></span>
             <span class="tag">PLAY</span>
           </button>
           <button class="game" id="gameFlight">
@@ -306,8 +306,8 @@
             <li><b>Feather Flight (phone):</b> tap or hold <b>FLAP</b> (or Space) to climb and speed up. <b>Drag</b> to steer, left stick banks and climbs/dives, hold <b>Glide</b> to spread your wings and float, hold <b>Dive</b> to tuck and drop fast. Follow the gold arrow and beacon to the next feather — each one boosts your speed. Land in the trees and you restart from the perch.</li>
             <li><b>Maze Chase — Move</b> with the left stick, <b>drag</b> the right side to look. Desktop: WASD + mouse drag, Shift sprint, C crouch, E use, F flashlight.</li>
             <li><b>Noise is danger.</b> Walking is quiet and crouch-walking is nearly silent — but sprinting, shouting, and bumping walls spike the meter. <b>Hugging a wall will not save you</b> — if it heard you, it comes right to the wall and grabs you. Quiet behind a curtain is the hiding spot, not a wall.</li>
-            <li><b>It is blind.</b> Where its eyes should be are deep, pitch-black holes — it only follows sound, so if you stay quiet it can pass right by you. Your <b>flashlight</b> is safe — light means nothing to it. Use it in the dark halls.</li>
-            <li>Make a loud noise and it <b>roars, drops to all fours</b> and crawls for you — it can even <b>crawl along the walls</b>. Go quiet and it loses the trail, <b>sniffing</b> around for you.</li>
+            <li><b>The Moth Owl is blind.</b> In its big white face, where eyes should be, are deep pitch-black holes — it only follows sound, so if you stay quiet it can pass right by you. Moths flutter around it; hear wings rustle and it is close. Your <b>flashlight</b> is safe — light means nothing to it. Use it in the dark halls.</li>
+            <li>Make a loud noise and it <b>screeches, spreads its wings, drops to all fours</b> and crawls for you — it can even <b>crawl along the walls</b>. Go quiet and it loses the trail, head tilted too far sideways, <b>sniffing</b> around for you.</li>
             <li><b>Hide behind dead-end curtains.</b> Curtains only hang at the very end of dead ends. Slip behind one and stay quiet and it will pause, sniff at the entrance, and move on — but there is only one way out, right past it. Shout behind one and it comes straight in. And if it goes still while hunting, move: the burst comes next.</li>
             <li>Watch the lights: sconces and lanterns <b>flicker where it is</b>, even hallways away. Your flashlight flickers when it is really close.</li>
             <li><b>Your real voice counts</b> with the mic on — louder voice, faster hunter. Volume only; nothing is recorded.</li>
@@ -728,65 +728,287 @@ function blendTex(a,b){
 function speck(ctx,s,n,colors,rMin,rMax){for(var i=0;i<n;i++){
   ctx.fillStyle=colors[Math.floor(rng()*colors.length)];
   ctx.beginPath();ctx.arc(rng()*s,rng()*s,rMin+rng()*(rMax-rMin),0,7);ctx.fill()}}
+/* ---- richer procedural surfaces (video look, VR-cheap) ----
+   Aged plaster/wallpaper, wainscot, wood grain, stains and peeling
+   are painted once into shared 256px canvas textures; gradient
+   shading is baked in (dark crown line, AO at the skirting) so the
+   hallways read warm and deep with no extra dynamic lights. */
+function texGradient(c,s,stops,vertical){
+  var g=vertical?c.createLinearGradient(0,0,0,s):c.createLinearGradient(0,0,s,0);
+  stops.forEach(function(st){g.addColorStop(st[0],st[1])});
+  c.fillStyle=g;c.fillRect(0,0,s,s);
+}
+function woodGrain(c,x0,y0,w,h,tone,vertical,n){
+  c.save();c.beginPath();c.rect(x0,y0,w,h);c.clip();
+  for(var i=0;i<(n||26);i++){
+    c.strokeStyle=tone;c.globalAlpha=0.1+Math.random()*0.22;
+    c.lineWidth=0.7+Math.random()*1.6;
+    c.beginPath();
+    if(vertical){
+      var gx=x0+Math.random()*w;
+      c.moveTo(gx,y0);
+      c.bezierCurveTo(gx+(Math.random()-0.5)*7,y0+h*0.33,
+        gx+(Math.random()-0.5)*7,y0+h*0.66,gx+(Math.random()-0.5)*5,y0+h);
+    }else{
+      var gy=y0+Math.random()*h;
+      c.moveTo(x0,gy);
+      c.bezierCurveTo(x0+w*0.33,gy+(Math.random()-0.5)*7,
+        x0+w*0.66,gy+(Math.random()-0.5)*7,x0+w,gy+(Math.random()-0.5)*5);
+    }
+    c.stroke();
+  }
+  c.restore();c.globalAlpha=1;
+}
+function stainBlobs(c,s,n,colors,rMin,rMax,alpha){
+  for(var i=0;i<n;i++){
+    c.save();c.globalAlpha=alpha*(0.5+Math.random()*0.5);
+    c.fillStyle=colors[i%colors.length];
+    var x=Math.random()*s,y=Math.random()*s,r=rMin+Math.random()*(rMax-rMin);
+    c.beginPath();
+    for(var k=0;k<=8;k++){
+      var a=k/8*Math.PI*2,rr=r*(0.6+Math.random()*0.65);
+      var px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr*1.25;
+      if(k===0)c.moveTo(px,py);else c.lineTo(px,py);
+    }
+    c.closePath();c.fill();c.restore();
+  }
+}
+function peelPatches(c,s,n,light,dark){
+  for(var i=0;i<n;i++){
+    var x=Math.random()*s,y=Math.random()*s*0.72,r=9+Math.random()*30;
+    c.save();
+    c.fillStyle=dark;c.globalAlpha=0.5;
+    c.beginPath();
+    for(var k=0;k<=7;k++){
+      var a=k/7*Math.PI*2,rr=r*(0.55+Math.random()*0.7);
+      var px=x+Math.cos(a)*rr+3,py=y+Math.sin(a)*rr+4;
+      if(k===0)c.moveTo(px,py);else c.lineTo(px,py);
+    }
+    c.closePath();c.fill();
+    c.fillStyle=light;c.globalAlpha=0.85;
+    c.beginPath();
+    for(var k2=0;k2<=7;k2++){
+      var a2=k2/7*Math.PI*2,rr2=r*(0.55+Math.random()*0.7);
+      var px2=x+Math.cos(a2)*rr2,py2=y+Math.sin(a2)*rr2;
+      if(k2===0)c.moveTo(px2,py2);else c.lineTo(px2,py2);
+    }
+    c.closePath();c.fill();c.restore();
+  }
+}
+function crackLines(c,s,n,color){
+  c.save();c.strokeStyle=color;
+  for(var i=0;i<n;i++){
+    var x=Math.random()*s,y=0;
+    c.globalAlpha=0.35+Math.random()*0.4;c.lineWidth=0.8+Math.random();
+    c.beginPath();c.moveTo(x,y);
+    while(y<s*0.75){
+      y+=18+Math.random()*36;x+=(Math.random()-0.5)*26;
+      c.lineTo(x,y);
+      if(Math.random()<0.4){c.moveTo(x,y);
+        c.lineTo(x+(Math.random()-0.5)*44,y+14+Math.random()*26);c.moveTo(x,y)}
+    }
+    c.stroke();
+  }
+  c.restore();
+}
+/* one aged wall: wallpaper/plaster above, wood wainscot below,
+   chair rail between, baked crown shadow + skirting AO */
+function agedWall(c,s,o){
+  texGradient(c,s,[[0,o.top],[0.55,o.mid],[1,o.bottom]],true);
+  if(o.stripes){
+    for(var x=0;x<s;x+=32){
+      c.fillStyle=o.stripe;c.globalAlpha=0.16;c.fillRect(x,0,15,s*0.72);
+    }
+    c.globalAlpha=1;
+  }
+  if(o.damask){
+    c.fillStyle=o.damask;
+    for(var dy=14;dy<s*0.7;dy+=42)for(var dx=14;dx<s;dx+=42){
+      var ox=((dy/42)%2)*21;
+      c.save();c.globalAlpha=0.13;
+      c.translate(dx+ox,dy);c.rotate(Math.PI/4);
+      c.fillRect(-6,-6,12,12);c.fillRect(-2.5,-2.5,5,5);
+      c.restore();
+    }
+  }
+  speck(c,s,o.speckN||140,o.speck,1,4);
+  stainBlobs(c,s,o.stains||7,o.stainColors,16,58,0.32);
+  if(o.peel)peelPatches(c,s,o.peel,o.peelLight,o.peelDark);
+  if(o.cracks)crackLines(c,s,o.cracks,o.crackColor);
+  if(o.vines){
+    c.strokeStyle=o.vines;c.lineWidth=3;
+    for(var v=0;v<6;v++){
+      c.globalAlpha=0.75;c.beginPath();
+      var vx=v*46+10;c.moveTo(vx,0);
+      c.bezierCurveTo(vx+22,s*0.25,vx-16,s*0.5,vx+12,s*0.74);c.stroke();
+      c.fillStyle=o.leaf;
+      for(var lf=0;lf<7;lf++){
+        c.globalAlpha=0.8;c.beginPath();
+        c.ellipse(vx+(Math.random()-0.5)*30,Math.random()*s*0.68,
+          6+Math.random()*6,3.5,Math.random()*3,0,7);c.fill();
+      }
+    }
+    c.globalAlpha=1;
+    speck(c,s,26,["#e8a7c3","#f2d98c","#f6f0e0"],2,4);
+  }
+  if(o.scratches){
+    c.strokeStyle="rgba(10,5,6,.75)";c.lineWidth=3;c.lineCap="round";
+    for(var sc=0;sc<3;sc++){
+      var sx=40+Math.random()*170,sy=50+Math.random()*90;
+      for(var cl=0;cl<3;cl++){
+        c.beginPath();c.moveTo(sx+cl*13,sy);
+        c.quadraticCurveTo(sx+cl*13+7,sy+44,sx+cl*13-4,sy+88);c.stroke();
+      }
+    }
+  }
+  /* wainscot: wood panels + chair rail + skirting */
+  var wy=s*0.72;
+  c.fillStyle=o.wood;c.fillRect(0,wy,s,s-wy);
+  woodGrain(c,0,wy,s,s-wy,o.grain,true,34);
+  for(var p=0;p<3;p++){
+    var px2=p*s/3+11,pw=s/3-22;
+    c.strokeStyle=o.woodDark;c.lineWidth=5;
+    c.strokeRect(px2,wy+13,pw,s-wy-30);
+    c.strokeStyle=o.woodLight;c.lineWidth=2;
+    c.strokeRect(px2+5,wy+18,pw-10,s-wy-40);
+  }
+  c.fillStyle=o.woodLight;c.fillRect(0,wy-5,s,7);
+  c.fillStyle=o.woodDark;c.fillRect(0,wy+2,s,4);
+  c.fillStyle="rgba(0,0,0,.5)";c.fillRect(0,s-9,s,9);
+  /* baked light falloff: crown shadow, warm pool mid-wall */
+  texGradient(c,s,[[0,"rgba(0,0,0,.42)"],[0.14,"rgba(0,0,0,0)"],
+    [0.6,"rgba(255,225,170,.05)"],[1,"rgba(0,0,0,.3)"]],true);
+}
+function plankFloor(c,s,tones,gap,grainTone){
+  for(var i=0;i<5;i++){
+    c.fillStyle=tones[i%tones.length];
+    c.fillRect(0,i*s/5,s,s/5);
+    woodGrain(c,0,i*s/5,s,s/5,grainTone,false,20);
+    c.fillStyle=gap;c.fillRect(0,i*s/5+s/5-3,s,3);
+    var joint=((i*97)%180)+30;
+    c.fillRect(joint,i*s/5,3,s/5);
+    /* knot */
+    c.save();c.globalAlpha=0.5;c.strokeStyle=grainTone;c.lineWidth=2;
+    c.beginPath();c.ellipse((i*61)%220+20,i*s/5+s/10,7,4,0,0,7);c.stroke();
+    c.restore();
+  }
+  speck(c,s,130,["rgba(0,0,0,.25)","rgba(255,240,210,.14)"],1,3);
+  texGradient(c,s,[[0,"rgba(0,0,0,.34)"],[0.18,"rgba(0,0,0,0)"],
+    [0.82,"rgba(0,0,0,0)"],[1,"rgba(0,0,0,.34)"]],true);
+  texGradient(c,s,[[0,"rgba(0,0,0,.3)"],[0.16,"rgba(0,0,0,0)"],
+    [0.84,"rgba(0,0,0,0)"],[1,"rgba(0,0,0,.3)"]],false);
+}
+function stoneFloor(c,s,base,tones,grout){
+  c.fillStyle=base;c.fillRect(0,0,s,s);
+  for(var y=0;y<3;y++)for(var x=0;x<3;x++){
+    c.fillStyle=tones[(x+y*3)%tones.length];
+    var off=(y%2)*22;
+    c.fillRect(x*s/3+3-off,y*s/3+3,s/3-6,s/3-6);
+    c.fillRect(x*s/3+3-off+s,y*s/3+3,s/3-6,s/3-6);
+  }
+  c.strokeStyle=grout;c.lineWidth=5;
+  for(var i=0;i<=3;i++){
+    c.beginPath();c.moveTo(0,i*s/3);c.lineTo(s,i*s/3);c.stroke();
+  }
+  speck(c,s,320,tones,1,4);
+  crackLines(c,s,3,grout);
+  texGradient(c,s,[[0,"rgba(0,0,0,.4)"],[0.2,"rgba(0,0,0,0)"],
+    [0.8,"rgba(0,0,0,0)"],[1,"rgba(0,0,0,.4)"]],true);
+}
 var floorTex={
-  bright:makeTex(function(c,s){c.fillStyle="#d9bd85";c.fillRect(0,0,s,s);
-    c.strokeStyle="#b3925a";c.lineWidth=5;
-    c.strokeRect(2,2,s/2-4,s/2-4);c.strokeRect(s/2+2,2,s/2-4,s/2-4);
-    c.strokeRect(2,s/2+2,s/2-4,s/2-4);c.strokeRect(s/2+2,s/2+2,s/2-4,s/2-4);
-    speck(c,s,160,["#e8d09c","#c8a96c"],1,4)}),
-  dark:makeTex(function(c,s){c.fillStyle="#141a28";c.fillRect(0,0,s,s);
-    c.strokeStyle="#0b0f18";c.lineWidth=6;c.strokeRect(3,3,s-6,s-6);
-    speck(c,s,90,["#1d2638","#101623"],1,5)}),
-  pretty:makeTex(function(c,s){c.fillStyle="#33513a";c.fillRect(0,0,s,s);
-    speck(c,s,760,["#3f6547","#2a4430","#527a52","#6b9a63"],1,4);
-    speck(c,s,26,["#e8a7c3","#f2d98c","#c3b2e8"],2,4)}),
-  scary:makeTex(function(c,s){c.fillStyle="#4a2e22";c.fillRect(0,0,s,s);
-    for(var i=0;i<4;i++){c.fillStyle=i%2?"#54362a":"#42291e";c.fillRect(0,i*s/4,s,s/4-3);
-      c.fillStyle="#241610";c.fillRect(0,i*s/4+s/4-3,s,3)}
-    speck(c,s,120,["#5f4030","#38231a"],1,4)})
+  bright:makeTex(function(c,s){
+    plankFloor(c,s,["#b98d58","#a97e4c","#c39a63","#9d7444"],"#5f4226","#6e4f2c");
+    /* warm sun pool baked into the boards */
+    var g=c.createRadialGradient(s/2,s/2,10,s/2,s/2,s*0.62);
+    g.addColorStop(0,"rgba(255,226,160,.20)");g.addColorStop(1,"rgba(255,226,160,0)");
+    c.fillStyle=g;c.fillRect(0,0,s,s);
+  }),
+  dark:makeTex(function(c,s){
+    stoneFloor(c,s,"#0d1119",["#18202f","#141b28","#1c2638","#101623"],"#05070c");
+    stainBlobs(c,s,6,["#05070c","#232f47"],18,52,0.4);
+  }),
+  pretty:makeTex(function(c,s){
+    stoneFloor(c,s,"#22382a",["#33513a","#2c4632","#3a5c40","#27402f"],"#16241b");
+    speck(c,s,820,["#3f6547","#2a4430","#527a52","#6b9a63"],1,4);
+    speck(c,s,34,["#e8a7c3","#f2d98c","#c3b2e8","#f6f0e0"],2,4);
+    /* cool moonlight pool */
+    var g=c.createRadialGradient(s/2,s/2,10,s/2,s/2,s*0.62);
+    g.addColorStop(0,"rgba(170,205,255,.15)");g.addColorStop(1,"rgba(170,205,255,0)");
+    c.fillStyle=g;c.fillRect(0,0,s,s);
+  }),
+  scary:makeTex(function(c,s){
+    plankFloor(c,s,["#4a2e22","#54362a","#42291e","#3a241b"],"#170d09","#241610");
+    stainBlobs(c,s,8,["#140a08","#5c2a20"],14,48,0.42);
+    speck(c,s,90,["#6e4a34","#2c1a12"],1,3);
+  })
 };
 var wallTex={
-  bright:makeTex(function(c,s){c.fillStyle="#e6d3a8";c.fillRect(0,0,s,s);
-    c.strokeStyle="rgba(160,130,80,.55)";c.lineWidth=3;
-    for(var y=0;y<=4;y++){c.beginPath();c.moveTo(0,y*s/4);c.lineTo(s,y*s/4);c.stroke()}
-    speck(c,s,120,["#f0e0ba","#d8c08e"],1,5);
-    c.fillStyle="rgba(122,92,52,.85)";c.fillRect(0,s-34,s,34);
-    c.fillStyle="rgba(255,240,200,.5)";c.fillRect(0,s-38,s,4)}),
-  dark:makeTex(function(c,s){c.fillStyle="#1c2436";c.fillRect(0,0,s,s);
-    c.strokeStyle="rgba(6,8,14,.8)";c.lineWidth=4;
-    for(var y=0;y<=4;y++){c.beginPath();c.moveTo(0,y*s/4);c.lineTo(s,y*s/4);c.stroke()}
-    speck(c,s,80,["#252f47","#161e2e"],1,5);
-    c.strokeStyle="rgba(4,6,10,.9)";c.lineWidth=2;
-    c.beginPath();c.moveTo(40,0);c.lineTo(70,80);c.lineTo(52,150);c.lineTo(84,256);c.stroke();
-    c.beginPath();c.moveTo(200,0);c.lineTo(178,96);c.lineTo(206,190);c.stroke()}),
-  pretty:makeTex(function(c,s){c.fillStyle="#2e4a3e";c.fillRect(0,0,s,s);
-    speck(c,s,620,["#3a5c4a","#27402f","#4d7a58"],1,4);
-    speck(c,s,20,["#e8a7c3","#f2d98c"],2,4);
-    c.strokeStyle="rgba(24,44,30,.8)";c.lineWidth=3;
-    for(var v=0;v<5;v++){c.beginPath();c.moveTo(v*58+12,0);
-      c.bezierCurveTo(v*58+30,80,v*58-6,170,v*58+16,256);c.stroke()}}),
-  scary:makeTex(function(c,s){c.fillStyle="#3a2a30";c.fillRect(0,0,s,s);
-    c.strokeStyle="rgba(10,6,8,.85)";c.lineWidth=4;
-    for(var y=0;y<=4;y++){c.beginPath();c.moveTo(0,y*s/4);c.lineTo(s,y*s/4);c.stroke()}
-    speck(c,s,90,["#4a3438","#2c1f24"],2,7);
-    c.fillStyle="rgba(12,6,8,.55)";
-    c.beginPath();c.ellipse(70,60,44,80,0.2,0,7);c.fill();
-    c.beginPath();c.ellipse(196,180,36,64,-0.15,0,7);c.fill()})
+  bright:makeTex(function(c,s){agedWall(c,s,{
+    top:"#cdb287",mid:"#e6d3a8",bottom:"#d8bf92",stripes:true,stripe:"#b3925a",
+    damask:"#a8844e",speck:["#f0e0ba","#d8c08e","#c8a96c"],speckN:150,
+    stains:5,stainColors:["#b08c58","#96754a"],peel:3,
+    peelLight:"#f4e8c8",peelDark:"#8a6a42",cracks:2,crackColor:"rgba(110,82,48,.8)",
+    wood:"#7a5a36",woodDark:"#543c20",woodLight:"#a87e4e",grain:"#4a3420"})}),
+  dark:makeTex(function(c,s){agedWall(c,s,{
+    top:"#121826",mid:"#1c2436",bottom:"#151c2a",stripes:true,stripe:"#0b0f18",
+    damask:"#2c3a56",speck:["#252f47","#161e2e"],speckN:90,
+    stains:8,stainColors:["#05070c","#2c3a56"],peel:5,
+    peelLight:"#39496a",peelDark:"#05070c",cracks:5,crackColor:"rgba(2,3,6,.95)",
+    wood:"#1a2030",woodDark:"#0a0e16",woodLight:"#2e3c58",grain:"#05070c"})}),
+  pretty:makeTex(function(c,s){agedWall(c,s,{
+    top:"#243e30",mid:"#33513e",bottom:"#2a4636",damask:"#527a52",
+    speck:["#3a5c4a","#27402f","#4d7a58"],speckN:420,
+    stains:5,stainColors:["#16241b","#527a52"],peel:2,
+    peelLight:"#6b9a63",peelDark:"#16241b",vines:"#1d3024",leaf:"#4d7a52",
+    wood:"#3a4a30",woodDark:"#24301e",woodLight:"#5c7248",grain:"#1d2818"})}),
+  scary:makeTex(function(c,s){agedWall(c,s,{
+    top:"#2c1c22",mid:"#472a30",bottom:"#38222a",stripes:true,stripe:"#1c1014",
+    damask:"#7a4a42",speck:["#5c3a3a","#2c1c20","#6e4a42"],speckN:130,
+    stains:9,stainColors:["#120608","#5c2a20","#241014"],peel:6,
+    peelLight:"#8a6a5a",peelDark:"#120608",cracks:4,crackColor:"rgba(8,3,4,.95)",
+    scratches:true,
+    wood:"#33201c",woodDark:"#1c100e",woodLight:"#54362c",grain:"#140a08"})})
 };
+function ceilPaint(c,s,o){
+  texGradient(c,s,[[0,o.top],[1,o.bottom]],true);
+  if(o.planks){
+    for(var i=0;i<5;i++){
+      c.fillStyle=o.planks[i%o.planks.length];
+      c.fillRect(0,i*s/5,s,s/5-3);
+      woodGrain(c,0,i*s/5,s,s/5,o.grain,false,14);
+    }
+  }
+  if(o.beams){
+    c.fillStyle=o.beams;c.fillRect(0,0,s,20);c.fillRect(0,s-20,s,20);
+    woodGrain(c,0,0,s,20,o.grain,false,10);
+    woodGrain(c,0,s-20,s,20,o.grain,false,10);
+    c.fillStyle="rgba(0,0,0,.45)";c.fillRect(0,20,s,5);c.fillRect(0,s-25,s,5);
+  }
+  if(o.panel){
+    c.strokeStyle=o.panel;c.lineWidth=5;c.strokeRect(26,26,s-52,s-52);
+    c.lineWidth=2;c.strokeRect(40,40,s-80,s-80);
+  }
+  speck(c,s,o.speckN||90,o.speck,1,4);
+  stainBlobs(c,s,o.stains||4,o.stainColors,16,54,0.3);
+  texGradient(c,s,[[0,"rgba(0,0,0,.36)"],[0.2,"rgba(0,0,0,0)"],
+    [0.8,"rgba(0,0,0,0)"],[1,"rgba(0,0,0,.36)"]],false);
+}
 var ceilTex={
-  bright:makeTex(function(c,s){c.fillStyle="#e9dcbc";c.fillRect(0,0,s,s);
-    c.fillStyle="#8a6a42";c.fillRect(0,0,s,16);c.fillRect(0,s-16,s,16);
-    speck(c,s,90,["#f2e6c8","#dcc9a0"],1,4)}),
-  dark:makeTex(function(c,s){c.fillStyle="#11151f";c.fillRect(0,0,s,s);
-    for(var i=0;i<4;i++){c.fillStyle=i%2?"#151a26":"#0e121b";c.fillRect(0,i*s/4,s,s/4-3)}
-    speck(c,s,50,["#1b2231"],1,4)}),
-  pretty:makeTex(function(c,s){c.fillStyle="#24382c";c.fillRect(0,0,s,s);
-    speck(c,s,700,["#2e4a38","#1d3024","#3a5c44"],1,4);
+  bright:makeTex(function(c,s){ceilPaint(c,s,{
+    top:"#e9dcbc",bottom:"#dcc9a0",beams:"#7a5a36",grain:"#4a3420",panel:"#b3925a",
+    speck:["#f2e6c8","#dcc9a0"],stainColors:["#b08c58"]})}),
+  dark:makeTex(function(c,s){ceilPaint(c,s,{
+    top:"#0d1017",bottom:"#11151f",planks:["#151a26","#0e121b","#181f2e"],
+    grain:"#05070c",speck:["#1b2231"],speckN:50,stainColors:["#05070c"]})}),
+  pretty:makeTex(function(c,s){ceilPaint(c,s,{
+    top:"#1d3024",bottom:"#24382c",beams:"#2e4230",grain:"#16241b",
+    speck:["#2e4a38","#1d3024","#3a5c44"],speckN:640,
+    stainColors:["#16241b"]});
     speck(c,s,16,["#e8a7c3","#f2d98c"],2,3)}),
-  scary:makeTex(function(c,s){c.fillStyle="#2c1e1c";c.fillRect(0,0,s,s);
-    for(var i=0;i<4;i++){c.fillStyle=i%2?"#342422":"#261918";c.fillRect(0,i*s/4,s,s/4-3);
-      c.fillStyle="#140c0b";c.fillRect(0,i*s/4+s/4-3,s,3)}
-    speck(c,s,70,["#3e2c28","#201413"],2,6)})
+  scary:makeTex(function(c,s){ceilPaint(c,s,{
+    top:"#201413",bottom:"#2c1e1c",planks:["#342422","#261918","#3a2a26"],
+    grain:"#140c0b",speck:["#3e2c28","#201413"],speckN:80,
+    stains:7,stainColors:["#120608","#4a2a20"]})})
 };
 var TYPE_EMISSIVE={bright:0x4a3a14,pretty:0x0d2417,dark:0x000000,scary:0x000000};
 var MATS={};
@@ -1333,6 +1555,273 @@ function cullFixtures(dt){
     doorGroup.visible=dist2(player.x,player.z,doorPos.x,doorPos.z)<676;
 }
 
+/* ---------------- Hallway dressing (video look, instanced) ----------------
+   Baseboards, crown trim and ceiling beams on every wall face;
+   rug runners, closed panel doors, gilt picture frames, debris,
+   fallen feathers, scary-hall chains and bells, and one additive
+   glow-points cloud standing in for sconce light pools. Everything
+   is instanced or merged: ~12 extra draw calls for the whole maze,
+   no new dynamic lights. Small props live in decorGroup so the
+   adaptive VR quality steps can shed them first. */
+var decorGroup=new THREE.Group();mazeGroup.add(decorGroup);
+/* built on idle after load, like the hunter: dressing the hallways
+   never blocks the hub or first frame from appearing */
+function buildDecor(){
+  var dummy=new THREE.Object3D();
+  var faces=[]; /* {x,z,dx,dz,type,tx,tz} wall faces seen from floor */
+  allFloor.forEach(function(t){
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){
+      if(!isFloor(t.x+d[0],t.z+d[1])){
+        var p=tileToWorld(t.x,t.z);
+        faces.push({x:p.x,z:p.z,dx:d[0],dz:d[1],type:tileType(t.x,t.z),
+          tx:t.x,tz:t.z});
+      }
+    });
+  });
+  function instanced(geo,mat,list,parent){
+    if(!list.length)return null;
+    var m=new THREE.InstancedMesh(geo,mat,list.length);
+    list.forEach(function(it,i){
+      dummy.position.set(it[0],it[1],it[2]);
+      dummy.rotation.set(it[3]||0,it[4]||0,it[5]||0);
+      var sc=it[6]===undefined?1:it[6];
+      if(Array.isArray(sc))dummy.scale.set(sc[0],sc[1],sc[2]);
+      else dummy.scale.setScalar(sc);
+      dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);
+      if(it[7])m.setColorAt(i,new THREE.Color(it[7]));
+    });
+    dummy.scale.set(1,1,1);
+    (parent||decorGroup).add(m);
+    return m;
+  }
+  var darkWood=new THREE.MeshLambertMaterial({color:0x4a3420});
+  var trimWood=new THREE.MeshLambertMaterial({color:0x5c4026});
+  /* baseboards + crown trim along every wall face (architecture:
+     always on, even at the lowest VR quality step) */
+  var boards=[],crowns=[];
+  faces.forEach(function(f){
+    var rotY=Math.atan2(f.dx,f.dz);
+    boards.push([f.x+f.dx*(TILE/2-0.035),0.12,f.z+f.dz*(TILE/2-0.035),0,rotY,0]);
+    crowns.push([f.x+f.dx*(TILE/2-0.05),WALL_H-0.15,f.z+f.dz*(TILE/2-0.05),0,rotY,0]);
+  });
+  instanced(new THREE.BoxGeometry(TILE,0.24,0.07),darkWood,boards,mazeGroup);
+  instanced(new THREE.BoxGeometry(TILE,0.3,0.1),trimWood,crowns,mazeGroup);
+  /* ceiling beams across straight stretches */
+  var beams=[];
+  allFloor.forEach(function(t){
+    if((t.x+t.z)%2!==0)return;
+    var horiz=isFloor(t.x-1,t.z)&&isFloor(t.x+1,t.z);
+    var vert=isFloor(t.x,t.z-1)&&isFloor(t.x,t.z+1);
+    if(!horiz&&!vert)return;
+    var p=tileToWorld(t.x,t.z);
+    beams.push([p.x,WALL_H-0.13,p.z,0,horiz?Math.PI/2:0,0]);
+  });
+  instanced(new THREE.BoxGeometry(0.3,0.26,TILE+0.15),darkWood,beams,mazeGroup);
+
+  /* rug runners down bright + scary straights */
+  var rugTex=makeTex(function(c,s){
+    c.fillStyle="#5c2430";c.fillRect(0,0,s,s);
+    c.strokeStyle="#c9a227";c.lineWidth=7;c.strokeRect(14,14,s-28,s-28);
+    c.strokeStyle="#8a5a2e";c.lineWidth=3;c.strokeRect(32,32,s-64,s-64);
+    c.fillStyle="rgba(201,162,39,.5)";
+    for(var y=52;y<s-30;y+=52)for(var x=52;x<s-30;x+=52){
+      c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillRect(-9,-9,18,18);c.restore();
+    }
+    stainBlobs(c,s,10,["#2c1016","#7a3a34"],14,44,0.4);
+    speck(c,s,500,["#6e3040","#471c26","#8a4a44"],1,3);
+  });
+  var rugGeo=new THREE.PlaneGeometry(1.55,TILE+0.02);
+  rugGeo.rotateX(-Math.PI/2);
+  var rugs=[];
+  allFloor.forEach(function(t){
+    var type=tileType(t.x,t.z);
+    if(type!=="bright"&&type!=="scary")return;
+    var horiz=isFloor(t.x-1,t.z)&&isFloor(t.x+1,t.z);
+    var vert=isFloor(t.x,t.z-1)&&isFloor(t.x,t.z+1);
+    if(!horiz&&!vert)return;
+    if(rng()<0.42)return;
+    var p=tileToWorld(t.x,t.z);
+    rugs.push([p.x,0.018,p.z,0,horiz?Math.PI/2:0,0,1,
+      type==="scary"?0x9a7a72:0xffffff]);
+  });
+  instanced(rugGeo,new THREE.MeshLambertMaterial({map:rugTex,
+    polygonOffset:true,polygonOffsetFactor:-2}),rugs);
+
+  /* closed panel doors set into hallway walls (the video's doors):
+     slab + frame + brass knob, instanced, spaced apart */
+  var panelDoorTex=makeTex(function(c,s){
+    c.fillStyle="#5c4026";c.fillRect(0,0,s,s);
+    woodGrain(c,0,0,s,s,"#38261a",true,60);
+    woodGrain(c,0,0,s,s,"#8a6a42",true,26);
+    [[0.09,0.06,0.82,0.36],[0.09,0.5,0.82,0.2],[0.09,0.76,0.82,0.18]]
+    .forEach(function(r){
+      var x=r[0]*s,y=r[1]*s,w=r[2]*s,h=r[3]*s;
+      c.fillStyle="#4a3420";c.fillRect(x,y,w,h);
+      c.strokeStyle="#2c1c10";c.lineWidth=7;c.strokeRect(x,y,w,h);
+      c.strokeStyle="#8a6a42";c.lineWidth=3;c.strokeRect(x+8,y+8,w-16,h-16);
+      woodGrain(c,x,y,w,h,"#38261a",true,16);
+    });
+    stainBlobs(c,s,6,["#2c1c10","#6e4f2e"],14,44,0.35);
+    texGradient(c,s,[[0,"rgba(255,225,170,.10)"],[0.5,"rgba(0,0,0,0)"],
+      [1,"rgba(0,0,0,.38)"]],true);
+  });
+  var doorSlabs=[],doorFrames=[],doorKnobs=[],doorSpots=[];
+  faces.forEach(function(f){
+    if(f.type!=="bright"&&f.type!=="scary")return;
+    if((f.tx===startTile.x&&f.tz===startTile.z)||
+       (f.tx===featherTile.x&&f.tz===featherTile.z)||
+       (f.tx===doorTile.x&&f.tz===doorTile.z))return;
+    if(curtains.some(function(cu){return cu.tile.x===f.tx&&cu.tile.z===f.tz}))
+      return;
+    if(rng()<0.8)return;
+    var wx=f.x+f.dx*(TILE/2-0.09),wz=f.z+f.dz*(TILE/2-0.09);
+    if(doorSpots.some(function(p){return dist2(p[0],p[1],wx,wz)<22}))return;
+    doorSpots.push([wx,wz]);
+    var rotY=Math.atan2(-f.dx,-f.dz);
+    doorFrames.push([f.x+f.dx*(TILE/2-0.045),1.32,f.z+f.dz*(TILE/2-0.045),0,rotY,0]);
+    doorSlabs.push([wx,1.24,wz,0,rotY,0]);
+    /* knob on the opening side, offset along the wall */
+    var px=f.dz,pz=f.dx;
+    doorKnobs.push([wx+px*0.42-f.dx*0.09,1.22,wz+pz*0.42-f.dz*0.09,0,0,0]);
+  });
+  instanced(new THREE.BoxGeometry(1.42,2.68,0.09),darkWood,doorFrames);
+  instanced(new THREE.BoxGeometry(1.16,2.48,0.11),
+    new THREE.MeshLambertMaterial({map:panelDoorTex}),doorSlabs);
+  instanced(new THREE.SphereGeometry(0.055,10,8),propMats.bell,doorKnobs);
+
+  /* gilt picture frames: moody owl portraits + landscapes */
+  var portraitTex=makeTex(function(c,s){
+    var g=c.createLinearGradient(0,0,0,s);
+    g.addColorStop(0,"#2c3448");g.addColorStop(0.6,"#4a4238");g.addColorStop(1,"#241c16");
+    c.fillStyle=g;c.fillRect(0,0,s,s);
+    c.fillStyle="#e8dcc0";c.beginPath();c.arc(s*0.72,s*0.26,30,0,7);c.fill();
+    c.fillStyle="#171208";
+    c.beginPath();c.ellipse(s*0.44,s*0.58,44,72,0,0,7);c.fill();      /* body */
+    c.beginPath();c.arc(s*0.44,s*0.34,38,0,7);c.fill();               /* head */
+    c.beginPath();c.moveTo(s*0.44-38,s*0.3);c.lineTo(s*0.44-52,s*0.14);
+    c.lineTo(s*0.44-14,s*0.24);c.closePath();c.fill();                  /* ear tufts */
+    c.beginPath();c.moveTo(s*0.44+38,s*0.3);c.lineTo(s*0.44+52,s*0.14);
+    c.lineTo(s*0.44+14,s*0.24);c.closePath();c.fill();
+    c.fillStyle="#f2d98c";
+    c.beginPath();c.arc(s*0.44-15,s*0.34,5,0,7);c.fill();
+    c.beginPath();c.arc(s*0.44+15,s*0.34,5,0,7);c.fill();
+    c.strokeStyle="#100c08";c.lineWidth=13;
+    c.beginPath();c.moveTo(0,s*0.86);c.quadraticCurveTo(s*0.5,s*0.76,s,s*0.9);c.stroke();
+    stainBlobs(c,s,7,["#100c08","#5c4a34"],16,50,0.35);
+    texGradient(c,s,[[0,"rgba(255,225,170,.12)"],[1,"rgba(0,0,0,.4)"]],true);
+  });
+  var picFrames=[],picCanvases=[],picSpots=doorSpots.slice();
+  faces.forEach(function(f){
+    if(f.type==="dark")return;
+    if(rng()<0.82)return;
+    var wx=f.x+f.dx*(TILE/2-0.07),wz=f.z+f.dz*(TILE/2-0.07);
+    if(picSpots.some(function(p){return dist2(p[0],p[1],wx,wz)<16}))return;
+    picSpots.push([wx,wz]);
+    var rotY=Math.atan2(-f.dx,-f.dz);
+    var tilt=(rng()-0.5)*(f.type==="scary"?0.13:0.04);
+    picFrames.push([wx,2.05,wz,0,rotY,tilt]);
+    picCanvases.push([wx-f.dx*0.045,2.05,wz-f.dz*0.045,0,rotY,tilt,1,
+      [0xffffff,0xd8c8b0,0xb8c4d8,0xe0c0a8][Math.floor(rng()*4)]]);
+  });
+  instanced(new THREE.BoxGeometry(0.92,1.18,0.07),
+    new THREE.MeshLambertMaterial({color:0x8a6a34}),picFrames);
+  var canvasGeo=new THREE.PlaneGeometry(0.76,1.02);
+  instanced(canvasGeo,new THREE.MeshLambertMaterial({map:portraitTex}),
+    picCanvases);
+
+  /* debris + fallen feathers scattered on the floors */
+  var debris=[];
+  for(var di=0;di<110;di++){
+    var dt2=allFloor[Math.floor(rng()*allFloor.length)];
+    var dp=tileToWorld(dt2.x,dt2.z);
+    debris.push([dp.x+(rng()-0.5)*2.1,0.035,dp.z+(rng()-0.5)*2.1,
+      (rng()-0.5)*0.5,rng()*Math.PI,(rng()-0.5)*0.5,
+      [0.1+rng()*0.3,0.05+rng()*0.09,0.08+rng()*0.24],
+      [0x6e5a44,0x4a4238,0x8a7a5e,0x3a3440][Math.floor(rng()*4)]]);
+  }
+  instanced(new THREE.BoxGeometry(1,1,1),
+    new THREE.MeshLambertMaterial({color:0xffffff}),debris);
+  var featherFloorTex=(function(){
+    var cv=document.createElement("canvas");cv.width=cv.height=128;
+    var c=cv.getContext("2d");
+    c.clearRect(0,0,128,128);
+    c.fillStyle="rgba(232,220,196,.95)";
+    c.beginPath();
+    c.moveTo(64,6);
+    c.bezierCurveTo(102,34,100,88,64,122);
+    c.bezierCurveTo(28,88,26,34,64,6);
+    c.fill();
+    c.strokeStyle="rgba(120,96,66,.8)";c.lineWidth=3;
+    c.beginPath();c.moveTo(64,8);c.lineTo(64,124);c.stroke();
+    c.lineWidth=1.4;c.strokeStyle="rgba(140,116,84,.55)";
+    for(var i=0;i<12;i++){
+      var y=18+i*8.4;
+      c.beginPath();c.moveTo(64,y);c.lineTo(64+30,y+13);c.stroke();
+      c.beginPath();c.moveTo(64,y);c.lineTo(64-30,y+13);c.stroke();
+    }
+    var t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+    return t;
+  })();
+  var floorFeatherGeo=new THREE.PlaneGeometry(0.24,0.52);
+  floorFeatherGeo.rotateX(-Math.PI/2);
+  var fallen=[];
+  for(var fi2=0;fi2<80;fi2++){
+    var ft=allFloor[Math.floor(rng()*allFloor.length)];
+    var fp=tileToWorld(ft.x,ft.z);
+    fallen.push([fp.x+(rng()-0.5)*2.2,0.025,fp.z+(rng()-0.5)*2.2,
+      0,rng()*Math.PI*2,0,0.8+rng()*0.7,
+      [0xffffff,0xd8c8a8,0xb8a888,0x8a7a66][Math.floor(rng()*4)]]);
+  }
+  instanced(floorFeatherGeo,new THREE.MeshLambertMaterial({
+    map:featherFloorTex,transparent:true,alphaTest:0.35,
+    side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}),fallen);
+
+  /* scary hall: chains + little bells hanging by the walls */
+  var chainLinks=[],bells=[];
+  faces.forEach(function(f){
+    if(f.type!=="scary"||rng()<0.72)return;
+    var cx=f.x+f.dx*(TILE/2-0.34)+(rng()-0.5)*1.2;
+    var cz=f.z+f.dz*(TILE/2-0.34)+(rng()-0.5)*1.2;
+    var links=5+Math.floor(rng()*5);
+    for(var li=0;li<links;li++)
+      chainLinks.push([cx,WALL_H-0.16-li*0.17,cz,
+        li%2?Math.PI/2:0.2,li%2?0.2:Math.PI/2,0]);
+    bells.push([cx,WALL_H-0.3-links*0.17,cz,Math.PI,0,(rng()-0.5)*0.4]);
+  });
+  instanced(new THREE.TorusGeometry(0.075,0.02,6,12),propMats.iron,chainLinks);
+  instanced(new THREE.ConeGeometry(0.11,0.2,10),propMats.bell,bells);
+
+  /* sconce light pools: one additive points cloud at every fixture */
+  if(fixtureMeshes.length){
+    var n=fixtureMeshes.length;
+    var pos=new Float32Array(n*3),col=new Float32Array(n*3);
+    var tmpC=new THREE.Color();
+    fixtureMeshes.forEach(function(fm,i){
+      pos[i*3]=fm.mesh.position.x;pos[i*3+1]=fm.mesh.position.y;
+      pos[i*3+2]=fm.mesh.position.z;
+      tmpC.copy(fm.mesh.material.emissive||new THREE.Color(0xffb84d));
+      col[i*3]=tmpC.r;col[i*3+1]=tmpC.g;col[i*3+2]=tmpC.b;
+    });
+    var g=new THREE.BufferGeometry();
+    g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    g.setAttribute("color",new THREE.BufferAttribute(col,3));
+    var cv=document.createElement("canvas");cv.width=cv.height=64;
+    var cx2=cv.getContext("2d");
+    var grad=cx2.createRadialGradient(32,32,2,32,32,32);
+    grad.addColorStop(0,"rgba(255,240,210,.9)");
+    grad.addColorStop(0.35,"rgba(255,205,130,.38)");
+    grad.addColorStop(1,"rgba(255,190,110,0)");
+    cx2.fillStyle=grad;cx2.fillRect(0,0,64,64);
+    var glowPts=new THREE.Points(g,new THREE.PointsMaterial({
+      size:2.1,map:new THREE.CanvasTexture(cv),transparent:true,
+      opacity:0.5,depthWrite:false,vertexColors:true,
+      blending:THREE.AdditiveBlending,sizeAttenuation:true}));
+    glowPts.renderOrder=3;
+    decorGroup.add(glowPts);
+  }
+}
+if(window.requestIdleCallback)requestIdleCallback(buildDecor,{timeout:1200});
+else setTimeout(buildDecor,60);
 /* feather model (golden = objective, silver = bonus) */
 function makeFeather(color,emissive,scale){
   var g=new THREE.Group();
@@ -1372,22 +1861,83 @@ var doorDir={x:0,z:-1};
 });
 var doorGroup=new THREE.Group();
 (function(){
-  var frame=new THREE.Mesh(new THREE.BoxGeometry(1.7,2.9,0.24),
-    new THREE.MeshLambertMaterial({color:0x5c4026}));
-  frame.position.y=1.45;doorGroup.add(frame);
+  /* the exit door, dressed like the video: heavy panelled oak in a
+     deep frame, iron bands, ring handle, glowing owl mark, stone
+     threshold and two lanterns flanking it */
+  var frameMat=new THREE.MeshLambertMaterial({color:0x4a3420});
+  [-1,1].forEach(function(side){
+    var post=new THREE.Mesh(new THREE.BoxGeometry(0.3,3.1,0.34),frameMat);
+    post.position.set(side*0.86,1.55,0.02);doorGroup.add(post);
+    var capital=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.22,0.42),frameMat);
+    capital.position.set(side*0.86,2.98,0.02);doorGroup.add(capital);
+    var foot=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.3,0.42),frameMat);
+    foot.position.set(side*0.86,0.15,0.02);doorGroup.add(foot);
+  });
+  var lintel=new THREE.Mesh(new THREE.BoxGeometry(2.15,0.34,0.38),frameMat);
+  lintel.position.set(0,3.18,0.02);doorGroup.add(lintel);
+  var threshold=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.09,0.7),
+    new THREE.MeshLambertMaterial({color:0x5a5348}));
+  threshold.position.set(0,0.045,0.34);doorGroup.add(threshold);
   var doorTex=makeTex(function(c,s){
     c.fillStyle="#4a3421";c.fillRect(0,0,s,s);
-    for(var i=0;i<4;i++){c.fillStyle=i%2?"#543c28":"#42301f";c.fillRect(i*s/4,0,s/4-3,s)}
-    c.strokeStyle="rgba(255,215,106,.85)";c.lineWidth=6;
-    c.beginPath();c.arc(s/2,s*0.4,s*0.21,0,7);c.stroke();
-    c.beginPath();c.moveTo(s/2,s*0.19);c.lineTo(s/2,s*0.62);c.stroke();
-    c.beginPath();c.moveTo(s*0.36,s*0.52);c.lineTo(s/2,s*0.4);c.lineTo(s*0.64,s*0.52);c.stroke();
+    for(var i=0;i<5;i++){
+      c.fillStyle=i%2?"#543c28":"#42301f";c.fillRect(i*s/5,0,s/5-3,s);
+      woodGrain(c,i*s/5,0,s/5,s,"#2c1c10",true,22);
+      woodGrain(c,i*s/5,0,s/5,s,"#8a6a42",true,10);
+    }
+    /* recessed panels */
+    [[0.1,0.58,0.34,0.34],[0.56,0.58,0.34,0.34]].forEach(function(r){
+      var x=r[0]*s,y=r[1]*s,w=r[2]*s,h=r[3]*s;
+      c.fillStyle="#3a2818";c.fillRect(x,y,w,h);
+      c.strokeStyle="#241610";c.lineWidth=6;c.strokeRect(x,y,w,h);
+      c.strokeStyle="#7a5a36";c.lineWidth=2.5;c.strokeRect(x+7,y+7,w-14,h-14);
+    });
+    stainBlobs(c,s,7,["#241610","#5c4026"],14,46,0.4);
+    /* the owl mark, worn gold into the wood */
+    c.save();
+    c.shadowColor="rgba(255,215,106,.9)";c.shadowBlur=13;
+    c.strokeStyle="rgba(255,215,106,.95)";c.lineWidth=7;c.lineCap="round";
+    c.beginPath();c.arc(s/2,s*0.3,s*0.19,0,7);c.stroke();
+    c.beginPath();c.moveTo(s/2,s*0.11);c.lineTo(s/2,s*0.5);c.stroke();
+    c.beginPath();c.moveTo(s*0.36,s*0.42);c.lineTo(s/2,s*0.3);
+    c.lineTo(s*0.64,s*0.42);c.stroke();
+    c.restore();
+    texGradient(c,s,[[0,"rgba(255,225,170,.12)"],[0.5,"rgba(0,0,0,0)"],
+      [1,"rgba(0,0,0,.42)"]],true);
   });
-  var door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.6,0.14),
+  var door=new THREE.Mesh(new THREE.BoxGeometry(1.42,2.86,0.16),
     new THREE.MeshLambertMaterial({map:doorTex,emissive:0x2a1c08,emissiveIntensity:0.7}));
-  door.position.set(0,1.3,0.1);doorGroup.add(door);
-  var knob=new THREE.Mesh(new THREE.SphereGeometry(0.08,12,10),propMats.bell);
-  knob.position.set(0.48,1.25,0.24);doorGroup.add(knob);
+  door.position.set(0,1.43,0.1);doorGroup.add(door);
+  /* iron bands + studs */
+  var ironMat=new THREE.MeshLambertMaterial({color:0x242028});
+  [0.42,1.43,2.44].forEach(function(y){
+    var band=new THREE.Mesh(new THREE.BoxGeometry(1.46,0.13,0.05),ironMat);
+    band.position.set(0,y,0.2);doorGroup.add(band);
+    for(var si=0;si<6;si++){
+      var stud=new THREE.Mesh(new THREE.SphereGeometry(0.032,8,6),ironMat);
+      stud.position.set(-0.6+si*0.24,y,0.24);doorGroup.add(stud);
+    }
+  });
+  /* ring handle + backplate + keyhole */
+  var plate=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.04,14),ironMat);
+  plate.rotation.x=Math.PI/2;plate.position.set(0.5,1.32,0.21);doorGroup.add(plate);
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(0.13,0.024,8,20),propMats.bell);
+  ring.position.set(0.5,1.16,0.27);ring.rotation.x=0.25;doorGroup.add(ring);
+  var keyhole=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.03,10),
+    new THREE.MeshBasicMaterial({color:0x000000}));
+  keyhole.rotation.x=Math.PI/2;keyhole.position.set(0.5,1.02,0.2);doorGroup.add(keyhole);
+  /* flanking lanterns with fake glow */
+  [-1,1].forEach(function(side){
+    var bracket=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.07,0.4),ironMat);
+    bracket.position.set(side*1.18,2.62,0.22);doorGroup.add(bracket);
+    var cage=new THREE.Mesh(new THREE.ConeGeometry(0.17,0.16,6),ironMat);
+    cage.position.set(side*1.18,2.58,0.42);doorGroup.add(cage);
+    var core=new THREE.Mesh(new THREE.SphereGeometry(0.1,12,10),propMats.lantern);
+    core.scale.set(1,1.35,1);core.position.set(side*1.18,2.38,0.42);
+    doorGroup.add(core);
+    var base=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.04,0.24),ironMat);
+    base.position.set(side*1.18,2.2,0.42);doorGroup.add(base);
+  });
   doorGroup.position.set(doorPos.x+doorDir.x*(TILE/2-0.16),0,doorPos.z+doorDir.z*(TILE/2-0.16));
   doorGroup.rotation.y=Math.atan2(-doorDir.x,-doorDir.z);
   scene.add(doorGroup);
@@ -1595,39 +2145,33 @@ var flightBeacon=null,flightFinishRing=null;
 })();
 
 
-/* ---------------- The blind hunter ----------------
-   No eyes at all: smooth sealed sockets, huge ears that turn
-   toward sound, a head that tilts and twitches as it listens.
-   Tall, hunched, pale grey skin over near-black fur, arms long
-   enough for the claws to drag. It hunts by noise only. */
+/* ---------------- The Moth Owl ----------------
+   The Maze Chase hunter, look B (standing hunter): a tall gaunt
+   blind owl-humanoid. Big cream heart-shaped barn-owl facial disc
+   with two pitch-black hole eyes (no eyeballs, no shine — it hunts
+   by sound only), small hooked beak above a huge hinged jaw, ear
+   tufts like horns, patchy grey-brown feathers over pale skin,
+   visible ribs, very long jointed talon arms, and tattered feather
+   wings dragging behind it like a cape. Moths flutter around it.
+   Same joint API + AI as before: stands listening with its head
+   tilted too far toward sound, snaps, drops to all fours and
+   crawls — floor and walls — when it hears you. */
 var hunter=new THREE.Group();
 var hunterParts={};
 var hunterBuilt=false;
 /* Built on idle after load (or synchronously on first start if the
-   player is faster): painting the skin/fur textures and sculpting
+   player is faster): painting the feather textures and sculpting
    the body never blocks the hub from appearing. */
 function buildHunter(){
   if(hunterBuilt)return;
   hunterBuilt=true;
-  /* ---- natural skin & fur ----
-     No flat colour and no pale discs stuck onto the body. Skin and
-     fur are painted at 512px with mottling, pores, veins, wrinkles,
-     bruising, scars and matted strand clumps, plus matching bump
-     maps so the flashlight rakes across real surface relief. The
-     torso, pelvis and skull are single meshes whose textures fade
-     from bare skin into fur along a torn, irregular edge — the
-     transition lives IN the surface, not in a circle placed on it.
-     Every rounded form is also noise-displaced, so no silhouette
-     is a perfect sphere or ellipse. */
   function makeTexHi(size,draw){
     var c=document.createElement("canvas");c.width=c.height=size;
     var ctx=c.getContext("2d");
     draw(ctx,size);
-    /* blend the left/right edges into each other so the texture
-       wraps around limbs and body with no visible seam line */
     var copy=document.createElement("canvas");copy.width=copy.height=size;
     copy.getContext("2d").drawImage(c,0,0);
-    var band=36;
+    var band=Math.floor(size/14);
     for(var x=0;x<band;x++){
       ctx.globalAlpha=(1-x/band)*0.9;
       ctx.drawImage(copy,size-band+x,0,1,size,x,0,1,size);
@@ -1640,7 +2184,6 @@ function buildHunter(){
     t.anisotropy=4;return t;
   }
   function blob(c,x,y,r,color,alpha){
-    /* one irregular mottled patch, never a clean circle */
     c.save();c.globalAlpha=alpha;c.fillStyle=color;c.beginPath();
     var n=9;
     for(var i=0;i<=n;i++){
@@ -1650,153 +2193,146 @@ function buildHunter(){
     }
     c.closePath();c.fill();c.restore();
   }
+  /* overlapping feather scallops with barb strokes — reads as a
+     real coat at flashlight range, tiles without a seam */
+  function paintFeathers(c,s,tones,barb,scale){
+    c.fillStyle=tones[0];c.fillRect(0,0,s,s);
+    var rowH=26*scale,featherW=34*scale;
+    for(var y=-rowH;y<s+rowH;y+=rowH*0.62){
+      var off=((y/rowH)%2)*featherW*0.5;
+      for(var x=-featherW;x<s+featherW;x+=featherW){
+        var cx=x+off+(Math.random()-0.5)*6,cy=y+(Math.random()-0.5)*5;
+        c.fillStyle=tones[1+Math.floor(Math.random()*(tones.length-1))];
+        c.globalAlpha=0.85;
+        c.beginPath();
+        c.moveTo(cx-featherW*0.52,cy-rowH*0.4);
+        c.quadraticCurveTo(cx,cy+rowH*1.05,cx+featherW*0.52,cy-rowH*0.4);
+        c.quadraticCurveTo(cx,cy-rowH*0.05,cx-featherW*0.52,cy-rowH*0.4);
+        c.fill();
+        c.globalAlpha=0.5;c.strokeStyle=barb;c.lineWidth=1.1;
+        c.beginPath();c.moveTo(cx,cy-rowH*0.35);
+        c.lineTo(cx+(Math.random()-0.5)*4,cy+rowH*0.72);c.stroke();
+        for(var b=0;b<4;b++){
+          var by=cy-rowH*0.1+b*rowH*0.2;
+          c.globalAlpha=0.28;
+          c.beginPath();c.moveTo(cx,by);c.lineTo(cx-featherW*0.34,by+rowH*0.24);c.stroke();
+          c.beginPath();c.moveTo(cx,by);c.lineTo(cx+featherW*0.34,by+rowH*0.24);c.stroke();
+        }
+      }
+    }
+    c.globalAlpha=1;
+    for(var i=0;i<46;i++)blob(c,Math.random()*s,Math.random()*s,
+      8+Math.random()*34,tones[tones.length-1],0.14+Math.random()*0.18);
+  }
   function paintSkin(c,s){
     var base=c.createLinearGradient(0,0,s,s);
-    base.addColorStop(0,"#b8ae9e");base.addColorStop(0.5,"#a99d8a");
-    base.addColorStop(1,"#9a8d78");
+    base.addColorStop(0,"#c2b6a2");base.addColorStop(0.5,"#b0a28c");
+    base.addColorStop(1,"#9c8e78");
     c.fillStyle=base;c.fillRect(0,0,s,s);
     var i,x,y;
-    /* layered mottling: grey, ash, bruised mauve, dried-blood brown */
-    for(i=0;i<240;i++)blob(c,Math.random()*s,Math.random()*s,8+Math.random()*44,
-      ["#c4bba9","#8f8271","#7d7264","#a08b7d","#6e6257"][i%5],0.16+Math.random()*0.2);
-    for(i=0;i<70;i++)blob(c,Math.random()*s,Math.random()*s,5+Math.random()*26,
-      ["rgba(84,58,74,1)","rgba(62,46,62,1)","rgba(96,62,54,1)"][i%3],0.1+Math.random()*0.16);
-    /* pores and pitted follicles */
-    for(i=0;i<2600;i++){
-      c.fillStyle=Math.random()<0.5?"rgba(70,60,50,.35)":"rgba(210,200,180,.28)";
-      c.beginPath();c.arc(Math.random()*s,Math.random()*s,0.6+Math.random()*1.3,0,7);c.fill();
+    for(i=0;i<200;i++)blob(c,Math.random()*s,Math.random()*s,8+Math.random()*40,
+      ["#cfc4ae","#968872","#857662","#ab9782","#776a5c"][i%5],0.15+Math.random()*0.2);
+    for(i=0;i<56;i++)blob(c,Math.random()*s,Math.random()*s,5+Math.random()*24,
+      ["rgba(84,58,74,1)","rgba(62,46,62,1)","rgba(96,62,54,1)"][i%3],0.1+Math.random()*0.15);
+    for(i=0;i<2000;i++){
+      c.fillStyle=Math.random()<0.5?"rgba(70,60,50,.32)":"rgba(220,210,190,.26)";
+      c.beginPath();c.arc(Math.random()*s,Math.random()*s,0.6+Math.random()*1.2,0,7);c.fill();
     }
-    /* sparse coarse hairs growing out of the bare skin */
-    c.lineWidth=1;
-    for(i=0;i<420;i++){
+    /* downy feather stubs growing out of the bare skin */
+    c.lineWidth=1.1;
+    for(i=0;i<520;i++){
       x=Math.random()*s;y=Math.random()*s;
-      c.strokeStyle="rgba(38,28,30,"+(0.25+Math.random()*0.4)+")";
+      c.strokeStyle="rgba(96,80,66,"+(0.3+Math.random()*0.4)+")";
       c.beginPath();c.moveTo(x,y);
-      c.quadraticCurveTo(x+(Math.random()-0.5)*7,y+5+Math.random()*7,
-        x+(Math.random()-0.5)*12,y+10+Math.random()*13);c.stroke();
+      c.quadraticCurveTo(x+(Math.random()-0.5)*6,y+6+Math.random()*7,
+        x+(Math.random()-0.5)*11,y+12+Math.random()*13);c.stroke();
     }
-    /* branching veins under the surface */
-    for(i=0;i<26;i++){
+    for(i=0;i<20;i++){ /* veins */
       x=Math.random()*s;y=Math.random()*s;
       var ang=Math.random()*Math.PI*2;
-      for(var seg=0;seg<7;seg++){
-        var nx=x+Math.cos(ang)*(14+Math.random()*26),
-            ny=y+Math.sin(ang)*(14+Math.random()*26);
-        c.strokeStyle="rgba(74,48,66,"+(0.34-seg*0.035)+")";
-        c.lineWidth=Math.max(0.6,2.4-seg*0.3);
+      for(var seg=0;seg<6;seg++){
+        var nx=x+Math.cos(ang)*(14+Math.random()*24),
+            ny=y+Math.sin(ang)*(14+Math.random()*24);
+        c.strokeStyle="rgba(74,48,66,"+(0.3-seg*0.035)+")";
+        c.lineWidth=Math.max(0.6,2.2-seg*0.3);
         c.beginPath();c.moveTo(x,y);
-        c.quadraticCurveTo((x+nx)/2+(Math.random()-0.5)*16,
-          (y+ny)/2+(Math.random()-0.5)*16,nx,ny);c.stroke();
+        c.quadraticCurveTo((x+nx)/2+(Math.random()-0.5)*14,
+          (y+ny)/2+(Math.random()-0.5)*14,nx,ny);c.stroke();
         x=nx;y=ny;ang+=(Math.random()-0.5)*1.1;
       }
     }
-    /* wrinkles and creases, mostly horizontal, never straight */
-    for(i=0;i<64;i++){
+    for(i=0;i<52;i++){ /* wrinkles */
       x=Math.random()*s;y=Math.random()*s;
-      var len=30+Math.random()*110,drift=(Math.random()-0.5)*22;
-      c.strokeStyle="rgba(66,54,46,"+(0.2+Math.random()*0.25)+")";
-      c.lineWidth=0.8+Math.random()*1.4;
+      var len=30+Math.random()*100,drift=(Math.random()-0.5)*20;
+      c.strokeStyle="rgba(66,54,46,"+(0.18+Math.random()*0.24)+")";
+      c.lineWidth=0.8+Math.random()*1.3;
       c.beginPath();c.moveTo(x,y);
       c.bezierCurveTo(x+len*0.33,y+drift,x+len*0.66,y-drift,x+len,y+drift*0.4);
       c.stroke();
-      c.strokeStyle="rgba(220,210,192,.16)";c.lineWidth=1;
-      c.beginPath();c.moveTo(x,y+2);
-      c.bezierCurveTo(x+len*0.33,y+drift+2,x+len*0.66,y-drift+2,x+len,y+drift*0.4+2);
-      c.stroke();
-    }
-    /* old scars: pale raised lines with stitch ticks */
-    for(i=0;i<7;i++){
-      x=Math.random()*s;y=Math.random()*s;
-      var sa=Math.random()*Math.PI,sl=34+Math.random()*70;
-      var ex=x+Math.cos(sa)*sl,ey=y+Math.sin(sa)*sl;
-      c.strokeStyle="rgba(216,204,186,.55)";c.lineWidth=2.2;
-      c.beginPath();c.moveTo(x,y);
-      c.quadraticCurveTo((x+ex)/2+(Math.random()-0.5)*14,
-        (y+ey)/2+(Math.random()-0.5)*14,ex,ey);c.stroke();
-      c.strokeStyle="rgba(90,70,62,.5)";c.lineWidth=1;
-      for(var st=1;st<6;st++){
-        var px=x+(ex-x)*st/6,py=y+(ey-y)*st/6;
-        c.beginPath();
-        c.moveTo(px-Math.sin(sa)*5,py+Math.cos(sa)*5);
-        c.lineTo(px+Math.sin(sa)*5,py-Math.cos(sa)*5);c.stroke();
-      }
-    }
-    /* dirt ground into the creases */
-    for(i=0;i<90;i++)blob(c,Math.random()*s,Math.random()*s,3+Math.random()*15,
-      "#4c4034",0.08+Math.random()*0.14);
-  }
-  function paintFur(c,s){
-    c.fillStyle="#171017";c.fillRect(0,0,s,s);
-    var i;
-    /* skin and dirt showing through where the coat is thin */
-    for(i=0;i<60;i++)blob(c,Math.random()*s,Math.random()*s,10+Math.random()*40,
-      ["#3a2c2c","#2c2126","#4a3a34"][i%3],0.2+Math.random()*0.25);
-    /* matted clumps: strands swept together, roots dark, tips pale */
-    for(i=0;i<340;i++){
-      var cx=Math.random()*s,cy=Math.random()*s;
-      var lean=(Math.random()-0.5)*0.55;
-      var strands=5+Math.floor(Math.random()*6);
-      for(var k=0;k<strands;k++){
-        var x=cx+(Math.random()-0.5)*15,y=cy+(Math.random()-0.5)*10;
-        var len=22+Math.random()*44;
-        var tone=["#070409","#1d1219","#2c1e27","#3d2b33","#55404a"][Math.floor(Math.random()*5)];
-        c.strokeStyle=tone;c.lineWidth=1+Math.random()*1.5;
-        c.beginPath();c.moveTo(x,y);
-        c.quadraticCurveTo(x+lean*len*0.5+(Math.random()-0.5)*6,y+len*0.55,
-          x+lean*len+(Math.random()-0.5)*9,y+len);c.stroke();
-      }
-    }
-    /* a few long guard hairs catching the light */
-    c.lineWidth=1;
-    for(i=0;i<260;i++){
-      var gx=Math.random()*s,gy=Math.random()*s,glen=30+Math.random()*52;
-      c.strokeStyle="rgba(150,128,128,"+(0.12+Math.random()*0.25)+")";
-      c.beginPath();c.moveTo(gx,gy);
-      c.quadraticCurveTo(gx+(Math.random()-0.5)*10,gy+glen*0.6,
-        gx+(Math.random()-0.5)*16,gy+glen);c.stroke();
     }
   }
-  function paintBump(c,s,furry){
+  function paintBump(c,s,feathery){
     c.fillStyle="#808080";c.fillRect(0,0,s,s);
     var i;
-    for(i=0;i<(furry?2200:1500);i++){
+    for(i=0;i<(feathery?2400:1300);i++){
       var x=Math.random()*s,y=Math.random()*s;
       c.strokeStyle=Math.random()<0.5?"rgba(40,40,40,.5)":"rgba(215,215,215,.45)";
-      c.lineWidth=furry?1.4:1;
+      c.lineWidth=feathery?1.5:1;
       c.beginPath();c.moveTo(x,y);
-      if(furry)c.lineTo(x+(Math.random()-0.5)*8,y+12+Math.random()*26);
+      if(feathery)c.lineTo(x+(Math.random()-0.5)*9,y+13+Math.random()*26);
       else c.arc(x,y,0.8+Math.random()*2.2,0,7);
       c.stroke();
     }
-    if(!furry)for(i=0;i<70;i++){ /* wrinkle grooves */
-      var wx=Math.random()*s,wy=Math.random()*s,wl=30+Math.random()*100;
-      c.strokeStyle="rgba(35,35,35,.55)";c.lineWidth=1.6;
-      c.beginPath();c.moveTo(wx,wy);
-      c.quadraticCurveTo(wx+wl/2,wy+(Math.random()-0.5)*18,wx+wl,wy);c.stroke();
-    }
   }
+  var featherDarkTex=makeTexHi(512,function(c,s){
+    paintFeathers(c,s,["#2c241e","#3d322a","#4a3b30","#33291f","#57453a","#241b16"],
+      "rgba(16,11,8,.9)",1.15);
+    /* pale moth-dust speckles through the dark coat */
+    for(var i=0;i<700;i++){
+      c.fillStyle="rgba(216,200,170,"+(0.1+Math.random()*0.3)+")";
+      c.beginPath();c.arc(Math.random()*s,Math.random()*s,0.7+Math.random()*1.6,0,7);c.fill();
+    }
+  });
+  var featherMidTex=makeTexHi(512,function(c,s){
+    paintFeathers(c,s,["#5c4c3c","#6e5a46","#7d6850","#4f4032","#8a7458","#413325"],
+      "rgba(34,25,17,.9)",1.05);
+    for(var i=0;i<900;i++){
+      c.fillStyle="rgba(230,216,188,"+(0.12+Math.random()*0.32)+")";
+      c.beginPath();c.arc(Math.random()*s,Math.random()*s,0.7+Math.random()*1.7,0,7);c.fill();
+    }
+    for(var j=0;j<260;j++){
+      c.fillStyle="rgba(30,22,16,"+(0.2+Math.random()*0.3)+")";
+      c.beginPath();c.arc(Math.random()*s,Math.random()*s,0.8+Math.random()*2,0,7);c.fill();
+    }
+  });
+  var chestTex=makeTexHi(512,function(c,s){
+    paintFeathers(c,s,["#cbbda2","#dccdb2","#e8dcc2","#bfae92","#f0e6ce","#ac9a7e"],
+      "rgba(122,102,78,.85)",0.8);
+    for(var i=0;i<420;i++){ /* barn-owl chest speckles */
+      c.fillStyle="rgba(96,74,54,"+(0.25+Math.random()*0.4)+")";
+      c.beginPath();c.arc(Math.random()*s,Math.random()*s,0.8+Math.random()*1.9,0,7);c.fill();
+    }
+    for(var k=0;k<40;k++)blob(c,Math.random()*s,Math.random()*s,
+      8+Math.random()*30,"#8a7458",0.1+Math.random()*0.14);
+  });
   var skinTex=makeTexHi(512,paintSkin);
-  var furTex=makeTexHi(512,paintFur);
-  var skinBump=makeTexHi(512,function(c,s){paintBump(c,s,false)});
-  var furBump=makeTexHi(512,function(c,s){paintBump(c,s,true)});
-  skinBump.colorSpace=THREE.NoColorSpace;furBump.colorSpace=THREE.NoColorSpace;
-  /* blended body textures: bare skin on the front (sphere u=0.25 is
-     +Z, the facing side) tearing into fur at the sides and back */
-  /* reuse the one painted skin/fur pair at different offsets, so
-     load stays fast and torso/pelvis/skull don't repeat identically */
+  var featherBump=makeTexHi(256,function(c,s){paintBump(c,s,true)});
+  var skinBump=makeTexHi(256,function(c,s){paintBump(c,s,false)});
+  featherBump.colorSpace=THREE.NoColorSpace;skinBump.colorSpace=THREE.NoColorSpace;
   function drawWrapped(c,img,ox,oy,s){
     for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++)
       c.drawImage(img,ox+dx*s,oy+dy*s,s,s);
   }
-  function bodyTex(skinHalfWidth,skinTop,skinBottom,ox,oy){
+  /* torso/pelvis: pale feathered chest in front (sphere u=0.25 is
+     +Z) tearing raggedly into dark wing-feathers at sides and back */
+  function bodyTex(chestHalfWidth,topFrac,bottomFrac,ox,oy){
     return makeTexHi(512,function(c,s){
-      drawWrapped(c,furTex.userData.canvas,ox,oy,s);
-      var cx=s*0.25,hw=s*skinHalfWidth;
-      var top=s*skinTop,bottom=s*skinBottom,steps=26,i;
+      drawWrapped(c,featherDarkTex.userData.canvas,ox,oy,s);
+      var cx=s*0.25,hw=s*chestHalfWidth;
+      var top=s*topFrac,bottom=s*bottomFrac,steps=26,i;
       function edgeX(side,t){
-        /* torn edge: layered sine + jitter, different every height */
         return cx+side*hw*(0.82+0.16*Math.sin(t*17+side*3)+
-          0.1*Math.sin(t*41-side)+ (Math.random()-0.5)*0.09);
+          0.1*Math.sin(t*41-side)+(Math.random()-0.5)*0.09);
       }
       c.save();c.beginPath();
       for(i=0;i<=steps;i++){var t=i/steps;
@@ -1805,83 +2341,192 @@ function buildHunter(){
       for(i=steps;i>=0;i--){var t2=i/steps;
         c.lineTo(edgeX(1,t2),top+(bottom-top)*t2);}
       c.closePath();c.clip();
-      drawWrapped(c,skinTex.userData.canvas,ox*1.7,oy*0.6,s);
-      /* bruised, inflamed rim where the coat was torn away */
+      drawWrapped(c,chestTex.userData.canvas,ox*1.7,oy*0.6,s);
       var rim=c.createLinearGradient(cx-hw,0,cx+hw,0);
-      rim.addColorStop(0,"rgba(74,40,48,.75)");
-      rim.addColorStop(0.16,"rgba(74,40,48,0)");
-      rim.addColorStop(0.84,"rgba(74,40,48,0)");
-      rim.addColorStop(1,"rgba(74,40,48,.75)");
+      rim.addColorStop(0,"rgba(74,56,40,.7)");
+      rim.addColorStop(0.16,"rgba(74,56,40,0)");
+      rim.addColorStop(0.84,"rgba(74,56,40,0)");
+      rim.addColorStop(1,"rgba(74,56,40,.7)");
       c.fillStyle=rim;c.fillRect(cx-hw,top,hw*2,bottom-top);
       c.restore();
-      /* fur strands creeping back over the skin edge, so the join
-         is grown-over and ragged rather than a drawn outline */
-      for(i=0;i<520;i++){
+      for(i=0;i<460;i++){ /* dark feathers creeping over the edge */
         var side=Math.random()<0.5?-1:1,tt=Math.random();
         var ex=edgeX(side,tt),ey=top+(bottom-top)*tt;
-        var len=12+Math.random()*34;
-        c.strokeStyle=["#0d0810","#241720","#3a2933"][i%3];
-        c.lineWidth=1+Math.random()*1.6;
+        var len=12+Math.random()*32;
+        c.strokeStyle=["#241b16","#3d322a","#57453a"][i%3];
+        c.lineWidth=1.2+Math.random()*1.7;
         c.beginPath();c.moveTo(ex+side*6,ey-8);
         c.quadraticCurveTo(ex-side*len*0.4,ey+len*0.4,
           ex-side*len*(0.4+Math.random()*0.6),ey+len);c.stroke();
       }
     });
   }
-  var torsoTex=bodyTex(0.145,0.03,0.97,-90,-140);
-  var pelvisTex=bodyTex(0.11,0.3,0.98,-310,-40);
-  var skullTex=makeTexHi(512,function(c,s){
-    drawWrapped(c,skinTex.userData.canvas,-180,-260,s);
-    /* matted fur over the crown and back of the skull (u=0.75 is
-       the back of the head), fading down in ragged points */
-    var i;
-    for(i=0;i<900;i++){
-      var u=0.75+(Math.random()-0.5)*0.62;
-      if(u>1)u-=1;if(u<0)u+=1;
-      var backness=1-Math.abs(u-0.75)/0.31;
-      var y=Math.random()*s*(0.16+backness*0.5);
-      var len=18+Math.random()*42;
-      c.strokeStyle=["#0d0810","#241720","#3a2933","#55404a"][i%4];
-      c.lineWidth=1.2+Math.random()*1.8;
-      c.beginPath();c.moveTo(u*s,y);
-      c.quadraticCurveTo(u*s+(Math.random()-0.5)*8,y+len*0.6,
-        u*s+(Math.random()-0.5)*14,y+len);c.stroke();
+  var torsoTex=bodyTex(0.15,0.03,0.97,-90,-140);
+  var pelvisTex=bodyTex(0.115,0.3,0.98,-310,-40);
+  /* the facial disc: cream heart of fine feather rings on the front
+     of the sphere (u=0.25), grey-brown feathered crown behind */
+  var faceTex=makeTexHi(512,function(c,s){
+    drawWrapped(c,featherMidTex.userData.canvas,-140,-60,s);
+    var cx=s*0.25,cy=s*0.47;
+    function heartPath(scale,dy){
+      c.beginPath();
+      c.moveTo(cx,cy+150*scale+(dy||0));
+      c.bezierCurveTo(cx-150*scale,cy+52*scale,cx-138*scale,cy-108*scale,
+        cx-62*scale,cy-128*scale);
+      c.bezierCurveTo(cx-24*scale,cy-138*scale,cx-6*scale,cy-104*scale,cx,cy-84*scale);
+      c.bezierCurveTo(cx+6*scale,cy-104*scale,cx+24*scale,cy-138*scale,
+        cx+62*scale,cy-128*scale);
+      c.bezierCurveTo(cx+138*scale,cy-108*scale,cx+150*scale,cy+52*scale,
+        cx,cy+150*scale+(dy||0));
+      c.closePath();
     }
+    /* dark feathered rim, then the cream heart */
+    heartPath(1.14,4);c.fillStyle="#4a3a2c";c.fill();
+    heartPath(1.05,2);c.fillStyle="#8a7458";c.fill();
+    var grad=c.createRadialGradient(cx,cy-30,20,cx,cy,190);
+    grad.addColorStop(0,"#f6eeda");grad.addColorStop(0.65,"#e9dcbf");
+    grad.addColorStop(1,"#cdbb98");
+    heartPath(1,0);c.fillStyle=grad;c.fill();
+    c.save();heartPath(1,0);c.clip();
+    /* concentric feather rings radiating from the beak */
+    for(var ring=0;ring<15;ring++){
+      c.strokeStyle=ring%2?"rgba(168,144,108,.5)":"rgba(250,244,226,.65)";
+      c.lineWidth=3.4;
+      heartPath(0.14+ring*0.062,ring*2.2);c.stroke();
+    }
+    /* fine radial barbs */
+    c.lineWidth=1.1;
+    for(var i=0;i<340;i++){
+      var a=Math.random()*Math.PI*2,r0=14+Math.random()*30,r1=r0+36+Math.random()*70;
+      c.strokeStyle=Math.random()<0.5?"rgba(150,126,92,.4)":"rgba(252,246,230,.5)";
+      c.beginPath();
+      c.moveTo(cx+Math.cos(a)*r0,cy-16+Math.sin(a)*r0);
+      c.lineTo(cx+Math.cos(a)*r1,cy-16+Math.sin(a)*r1*1.12);
+      c.stroke();
+    }
+    for(var j=0;j<520;j++){ /* speckles, denser toward the rim */
+      var aa=Math.random()*Math.PI*2,rr=40+Math.random()*118;
+      c.fillStyle="rgba(110,86,60,"+(0.16+Math.random()*0.34)+")";
+      c.beginPath();
+      c.arc(cx+Math.cos(aa)*rr,cy-10+Math.sin(aa)*rr*1.08,
+        0.8+Math.random()*1.9,0,7);c.fill();
+    }
+    /* shadowed eye bowls painted under the black holes */
+    [-1,1].forEach(function(side){
+      var eg=c.createRadialGradient(cx+side*56,cy-34,4,cx+side*56,cy-34,52);
+      eg.addColorStop(0,"rgba(38,28,20,.92)");
+      eg.addColorStop(0.55,"rgba(74,58,42,.55)");
+      eg.addColorStop(1,"rgba(74,58,42,0)");
+      c.fillStyle=eg;
+      c.beginPath();c.arc(cx+side*56,cy-34,52,0,7);c.fill();
+    });
+    /* dried streaks running down from the eyes */
+    [-1,1].forEach(function(side){
+      c.fillStyle="rgba(70,50,38,.4)";
+      c.beginPath();
+      c.moveTo(cx+side*56-9,cy-6);
+      c.quadraticCurveTo(cx+side*62,cy+64,cx+side*50,cy+128);
+      c.quadraticCurveTo(cx+side*44,cy+60,cx+side*47,cy-4);
+      c.closePath();c.fill();
+    });
+    c.restore();
   });
+  /* one wing feather: barred grey-brown, pale fringe, and a subtle
+     moth eye-spot near the tip */
+  var wingFeatherTex=(function(){
+    var cv=document.createElement("canvas");cv.width=128;cv.height=256;
+    var c=cv.getContext("2d");
+    c.clearRect(0,0,128,256);
+    var grad=c.createLinearGradient(0,0,0,256);
+    grad.addColorStop(0,"#6e5a46");grad.addColorStop(0.55,"#57453a");
+    grad.addColorStop(1,"#3a2d24");
+    c.fillStyle=grad;
+    c.beginPath();
+    c.moveTo(64,2);
+    c.bezierCurveTo(116,40,122,150,84,232);
+    c.quadraticCurveTo(70,252,64,254);
+    c.quadraticCurveTo(58,252,44,232);
+    c.bezierCurveTo(6,150,12,40,64,2);
+    c.fill();
+    c.save();c.clip();
+    for(var i=0;i<9;i++){ /* dark bars across the vane */
+      c.fillStyle="rgba(28,20,15,"+(0.24+((i*37)%4)*0.06)+")";
+      c.save();c.translate(64,26+i*26);c.rotate((i%2?1:-1)*0.1);
+      c.fillRect(-64,-6,128,11);c.restore();
+    }
+    c.lineWidth=1.2;
+    for(var b=0;b<90;b++){ /* barbs */
+      var y=10+Math.random()*238;
+      c.strokeStyle=Math.random()<0.5?"rgba(24,17,12,.45)":"rgba(216,200,170,.34)";
+      c.beginPath();c.moveTo(64,y);
+      c.lineTo(64+(Math.random()<0.5?-1:1)*(30+Math.random()*26),y+20+Math.random()*16);
+      c.stroke();
+    }
+    for(var sp=0;sp<160;sp++){
+      c.fillStyle="rgba(230,216,188,"+(0.12+Math.random()*0.3)+")";
+      c.beginPath();c.arc(14+Math.random()*100,Math.random()*256,
+        0.7+Math.random()*1.6,0,7);c.fill();
+    }
+    /* the moth eye-spot */
+    var eg=c.createRadialGradient(64,196,2,64,196,30);
+    eg.addColorStop(0,"rgba(12,8,6,.95)");
+    eg.addColorStop(0.42,"rgba(46,32,24,.9)");
+    eg.addColorStop(0.68,"rgba(216,192,150,.85)");
+    eg.addColorStop(0.86,"rgba(96,74,54,.55)");
+    eg.addColorStop(1,"rgba(96,74,54,0)");
+    c.fillStyle=eg;
+    c.beginPath();c.ellipse(64,196,27,34,0,0,7);c.fill();
+    c.fillStyle="rgba(246,238,218,.9)";
+    c.beginPath();c.arc(56,186,4.4,0,7);c.fill();
+    /* tattered notches bitten out of the edges */
+    c.globalCompositeOperation="destination-out";
+    for(var n=0;n<7;n++){
+      var side=n%2?1:-1,ny=60+Math.random()*170;
+      c.beginPath();
+      c.moveTo(64+side*62,ny);
+      c.lineTo(64+side*(26+Math.random()*18),ny+12+Math.random()*16);
+      c.lineTo(64+side*62,ny+30+Math.random()*18);
+      c.closePath();c.fill();
+    }
+    c.restore();
+    c.strokeStyle="rgba(226,212,184,.85)";c.lineWidth=3.4;
+    c.beginPath();c.moveTo(64,4);c.lineTo(64,252);c.stroke();
+    var t=new THREE.CanvasTexture(cv);
+    t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+    return t;
+  })();
+  var featherDark=new THREE.MeshLambertMaterial({map:featherDarkTex,
+    bumpMap:featherBump,bumpScale:0.42});
+  var featherMid=new THREE.MeshLambertMaterial({map:featherMidTex,
+    bumpMap:featherBump,bumpScale:0.4});
+  var torsoMat=new THREE.MeshLambertMaterial({map:torsoTex,
+    bumpMap:featherBump,bumpScale:0.4,emissive:0x0a0806,emissiveIntensity:0.5});
+  var pelvisMat=new THREE.MeshLambertMaterial({map:pelvisTex,
+    bumpMap:featherBump,bumpScale:0.4,emissive:0x0a0806,emissiveIntensity:0.5});
+  var faceMat=new THREE.MeshLambertMaterial({map:faceTex,
+    bumpMap:featherBump,bumpScale:0.22,emissive:0x141008,emissiveIntensity:0.55});
+  var chestMat=new THREE.MeshLambertMaterial({map:chestTex,
+    bumpMap:featherBump,bumpScale:0.3,emissive:0x100c07,emissiveIntensity:0.5});
   var skin=new THREE.MeshLambertMaterial({map:skinTex,bumpMap:skinBump,
-    bumpScale:0.32,emissive:0x0b0a07,emissiveIntensity:0.55});
-  var skinDark=new THREE.MeshLambertMaterial({map:skinTex,bumpMap:skinBump,
-    bumpScale:0.38,color:0x9c8f7c,emissive:0x0a0906,emissiveIntensity:0.5});
-  var torsoMat=new THREE.MeshLambertMaterial({map:torsoTex,bumpMap:furBump,
-    bumpScale:0.42,emissive:0x0a0806,emissiveIntensity:0.5});
-  var pelvisMat=new THREE.MeshLambertMaterial({map:pelvisTex,bumpMap:furBump,
-    bumpScale:0.42,emissive:0x0a0806,emissiveIntensity:0.5});
-  var skullMat=new THREE.MeshLambertMaterial({map:skullTex,bumpMap:skinBump,
     bumpScale:0.3,emissive:0x0b0a07,emissiveIntensity:0.55});
-  var fur=new THREE.MeshLambertMaterial({map:furTex,bumpMap:furBump,
-    bumpScale:0.48});
-  var furDark=new THREE.MeshLambertMaterial({map:furTex,bumpMap:furBump,
-    bumpScale:0.48,color:0x8d7c84});
+  var skinDark=new THREE.MeshLambertMaterial({map:skinTex,bumpMap:skinBump,
+    bumpScale:0.36,color:0x9c8f7c,emissive:0x0a0906,emissiveIntensity:0.5});
   var bone=new THREE.MeshLambertMaterial({color:0xd9cdb2,bumpMap:skinBump,
-    bumpScale:0.25,emissive:0x12100b,emissiveIntensity:0.7});
-  var clawMat=new THREE.MeshLambertMaterial({color:0xc4b394,bumpMap:skinBump,
-    bumpScale:0.2});
+    bumpScale:0.22,emissive:0x12100b,emissiveIntensity:0.7});
+  var clawMat=new THREE.MeshLambertMaterial({color:0x8a7a62,bumpMap:skinBump,
+    bumpScale:0.18});
+  var beakMat=new THREE.MeshLambertMaterial({color:0x6e5c4c,bumpMap:skinBump,
+    bumpScale:0.2,emissive:0x0d0a07,emissiveIntensity:0.6});
   /* pitch-black void: unlit, so no flashlight shine ever fills it */
   var hollow=new THREE.MeshBasicMaterial({color:0x000000});
   var gum=new THREE.MeshLambertMaterial({color:0x4a1e24,bumpMap:skinBump,
     bumpScale:0.3});
   var tongueMat=new THREE.MeshLambertMaterial({color:0x7a2e38,bumpMap:skinBump,
     bumpScale:0.35});
-  var lipMat=new THREE.MeshLambertMaterial({map:skinTex,bumpMap:skinBump,
-    bumpScale:0.4,color:0x8a6a62});
-  var noseMat=new THREE.MeshLambertMaterial({map:skinTex,bumpMap:skinBump,
-    bumpScale:0.5,color:0x453a42});
-  var innerEarMat=new THREE.MeshLambertMaterial({map:skinTex,bumpMap:skinBump,
-    bumpScale:0.4,color:0xa87a80});
+  var wingMat=new THREE.MeshLambertMaterial({map:wingFeatherTex,
+    transparent:true,alphaTest:0.42,side:THREE.DoubleSide,
+    emissive:0x0d0a07,emissiveIntensity:0.55});
 
-  /* noise-displace a geometry so flesh and fur never read as a
-     perfect primitive. The displacement is a continuous function
-     of position, so UV seams stay welded. */
   var organicSeed=0;
   function organic(geo,amt){
     organicSeed+=1.37;
@@ -1897,30 +2542,24 @@ function buildHunter(){
     return geo;
   }
   function ball(r,mat,sx,sy,sz,rough){
-    var m=new THREE.Mesh(organic(new THREE.SphereGeometry(r,26,19),
+    var m=new THREE.Mesh(organic(new THREE.SphereGeometry(r,24,17),
       rough===undefined?0.045:rough),mat);
     if(sx)m.scale.set(sx,sy,sz);
     return m;
   }
-  /* a limb segment hanging from its joint: capsule overlapping the
-     joint sphere at the top, so segments can never detach */
   function segment(r,len,mat){
-    var m=new THREE.Mesh(organic(new THREE.CapsuleGeometry(r,len,5,14),0.06),mat);
+    var m=new THREE.Mesh(organic(new THREE.CapsuleGeometry(r,len,5,13),0.06),mat);
     m.position.y=-len/2;
     return m;
   }
   function joint(r,mat){return ball(r,mat,1,0.94,1.04,0.07)}
-  /* a clump of matted fur: splayed tapered strands, not a blob.
-     Used wherever fur meets skin so the join looks grown, and in
-     place of the old smooth fur patches. */
-  function furTuft(parent,x,y,z,scale,tiltX,tiltZ){
-    /* strands merged into ONE mesh per tuft: the look of matted
-       fur without hundreds of extra draw calls (VR budget) */
+  /* a clump of splayed feathers, merged into ONE mesh per clump */
+  function featherTuft(parent,x,y,z,scale,tiltX,tiltZ,mat){
     var n=8+Math.floor(Math.random()*4),geos=[];
     var dummy=new THREE.Object3D();
     for(var i=0;i<n;i++){
-      var len=(0.26+Math.random()*0.3)*scale;
-      var geo=organic(new THREE.ConeGeometry(0.045*scale,len,6),0.12);
+      var len=(0.28+Math.random()*0.3)*scale;
+      var geo=organic(new THREE.ConeGeometry(0.05*scale,len,6),0.12);
       var a=i/n*Math.PI*2;
       dummy.position.set(Math.cos(a)*0.07*scale,len*0.32,Math.sin(a)*0.07*scale);
       dummy.rotation.set(Math.sin(a)*0.55,0,-Math.cos(a)*0.55);
@@ -1931,11 +2570,47 @@ function buildHunter(){
     var merged=(THREE.BufferGeometryUtils&&
       THREE.BufferGeometryUtils.mergeGeometries)?
       THREE.BufferGeometryUtils.mergeGeometries(geos):geos[0];
-    var g=new THREE.Mesh(merged,furDark);
+    var g=new THREE.Mesh(merged,mat||featherDark);
     g.position.set(x,y,z);
     g.rotation.set(tiltX||0,Math.random()*Math.PI*2,tiltZ||0);
     parent.add(g);
     return g;
+  }
+  /* one flat wing feather, base at origin, tip pointing -Y */
+  function featherPlaneGeo(){
+    var shape=new THREE.Shape();
+    shape.moveTo(0,0);
+    shape.bezierCurveTo(0.13,-0.18,0.15,-0.62,0.045,-0.94);
+    shape.quadraticCurveTo(0.012,-1.0,0,-1.0);
+    shape.quadraticCurveTo(-0.012,-1.0,-0.045,-0.94);
+    shape.bezierCurveTo(-0.15,-0.62,-0.13,-0.18,0,0);
+    var geo=new THREE.ShapeGeometry(shape,10);
+    var pos=geo.attributes.position,uv=geo.attributes.uv;
+    for(var i=0;i<pos.count;i++)
+      uv.setXY(i,pos.getX(i)/0.3+0.5,-pos.getY(i));
+    return geo;
+  }
+  var featherGeo=featherPlaneGeo();
+  /* a merged row of layered feathers fanning from a wing root */
+  function featherRow(count,lenMin,lenMax,fan,side,zBase,spreadX){
+    var geos=[],dummy=new THREE.Object3D();
+    for(var i=0;i<count;i++){
+      var t=count===1?0:i/(count-1);
+      var len=lerp(lenMin,lenMax,Math.sin(t*Math.PI*0.72+0.2))*
+        (0.92+Math.random()*0.16);
+      var geo=featherGeo.clone();
+      dummy.position.set(side*t*spreadX,-t*0.1,zBase-i*0.014);
+      dummy.rotation.set(0.06+Math.random()*0.1,side*(0.1+t*0.22),
+        side*(0.08+t*fan)+(Math.random()-0.5)*0.05);
+      dummy.scale.set(1.15,len,1);
+      dummy.updateMatrix();
+      geo.applyMatrix4(dummy.matrix);
+      geos.push(geo);
+    }
+    var merged=(THREE.BufferGeometryUtils&&
+      THREE.BufferGeometryUtils.mergeGeometries)?
+      THREE.BufferGeometryUtils.mergeGeometries(geos):geos[0];
+    return new THREE.Mesh(merged,wingMat);
   }
 
   /* ---------- hips ---------- */
@@ -1943,74 +2618,73 @@ function buildHunter(){
   hips.position.y=1.12;
   hunter.add(hips);
   hunterParts.hips=hips;
-  /* one mesh: bare belly tearing into furred hips, no stuck-on disc */
   var pelvis=ball(0.33,pelvisMat,0.94,0.82,0.8,0.05);hips.add(pelvis);
-  furTuft(hips,-0.26,0.08,-0.1,0.85,-0.7,0.7);
-  furTuft(hips,0.26,0.08,-0.1,0.85,-0.7,-0.7);
+  featherTuft(hips,-0.26,0.08,-0.1,0.85,-0.7,0.7);
+  featherTuft(hips,0.26,0.08,-0.1,0.85,-0.7,-0.7);
+  /* tail fan of barred feathers dragging behind */
+  var tail=new THREE.Group();
+  tail.position.set(0,-0.02,-0.24);hips.add(tail);
+  var tailFan=featherRow(7,0.85,1.15,0.85,1,-0.02,0.3);
+  tailFan.rotation.x=0.78;tailFan.position.x=-0.15;
+  tail.add(tailFan);
+  hunterParts.tail=tail;
 
   /* ---------- spine / torso ---------- */
   var spine=new THREE.Group();
   spine.position.set(0,0.1,0);
   hips.add(spine);
   hunterParts.spine=spine;
-  /* one mesh: gaunt bare chest and stomach in front, matted fur
-     over the sides and back, torn ragged edge between them */
   var torso=ball(0.46,torsoMat,0.72,1.78,0.6,0.038);
   torso.position.y=0.6;spine.add(torso);
-  /* ribs showing through the gaunt chest, sternum between them */
+  /* ribs showing through the gaunt feathered chest */
   for(var rib=0;rib<6;rib++){
-    var r=new THREE.Mesh(new THREE.TorusGeometry(0.27-rib*0.024,0.033,6,18,Math.PI*0.95),bone);
-    r.position.set(0,1.08-rib*0.2,0.29-rib*0.012);
+    var r=new THREE.Mesh(new THREE.TorusGeometry(0.26-rib*0.023,0.03,6,18,Math.PI*0.95),bone);
+    r.position.set(0,1.06-rib*0.19,0.28-rib*0.012);
     r.rotation.set(0.12,0,Math.PI+0.13);
     spine.add(r);
   }
-  var sternum=new THREE.Mesh(new THREE.CapsuleGeometry(0.035,0.85,4,8),bone);
-  sternum.position.set(0,0.62,0.34);sternum.rotation.x=0.1;spine.add(sternum);
-  /* shoulder spikes: silhouette first, details later */
-  [-1,1].forEach(function(side){
-    for(var ssp=0;ssp<3;ssp++){
-      var spike2=new THREE.Mesh(organic(new THREE.ConeGeometry(0.06,0.42-ssp*0.08,7),0.14),furDark);
-      spike2.position.set(side*(0.3+ssp*0.07),1.18-ssp*0.1,-0.14);
-      spike2.rotation.z=side*-0.7;spike2.rotation.x=-0.5;spine.add(spike2);
-    }
-  });
-  /* matted fur clumps over shoulders, back and flanks — splayed
-     strands following the body, never smooth blobs */
-  [[-0.3,1.06,-0.12,1.15],[0.3,1.06,-0.12,1.15],[0,0.8,-0.3,1.35],
-   [-0.34,0.44,-0.1,0.95],[0.34,0.44,-0.1,0.95],[0,1.24,-0.16,1.05],
+  var sternum=new THREE.Mesh(new THREE.CapsuleGeometry(0.033,0.82,4,8),bone);
+  sternum.position.set(0,0.6,0.33);sternum.rotation.x=0.1;spine.add(sternum);
+  /* feathered shoulder mantle + back clumps */
+  [[-0.3,1.08,-0.12,1.15],[0.3,1.08,-0.12,1.15],[0,0.82,-0.3,1.3],
+   [-0.34,0.44,-0.1,0.95],[0.34,0.44,-0.1,0.95],[0,1.26,-0.16,1.05],
    [-0.2,0.14,-0.22,0.85],[0.2,0.14,-0.22,0.85]].forEach(function(p){
-    furTuft(spine,p[0],p[1],p[2],p[3],-1.15,p[0]*1.4);
+    featherTuft(spine,p[0],p[1],p[2],p[3],-1.15,p[0]*1.4);
   });
-  /* spine spikes down the back */
-  for(var sp=0;sp<8;sp++){
-    var spike=new THREE.Mesh(organic(new THREE.ConeGeometry(0.08,0.52-sp*0.035,7),0.14),furDark);
-    spike.position.set((sp%2?0.11:-0.11),1.3-sp*0.24,-0.3);
-    spike.rotation.x=-0.85;spike.rotation.z=(sp%2?0.3:-0.3);spine.add(spike);
-  }
-  /* dragging tail, jointed at the pelvis */
-  var tail=new THREE.Group();
-  tail.position.set(0,-0.05,-0.26);hips.add(tail);
-  var tailSeg=new THREE.Mesh(organic(new THREE.CapsuleGeometry(0.05,1.45,5,10),0.09),furDark);
-  tailSeg.position.set(0,-0.38,-0.62);tailSeg.rotation.x=1.05;tail.add(tailSeg);
-  var tailTip=new THREE.Mesh(organic(new THREE.ConeGeometry(0.09,0.34,7),0.16),furDark);
-  tailTip.position.set(0,-0.72,-1.28);tailTip.rotation.x=-1.9;tail.add(tailTip);
-  hunterParts.tail=tail;
 
-  /* ---------- arms: shoulder -> elbow -> wrist -> fingers ---------- */
+  /* ---------- the wings: layered feathers dragging like a cape ---------- */
+  function buildWing(side){
+    var wing=new THREE.Group();
+    wing.position.set(side*0.27,1.14,-0.17);
+    spine.add(wing);
+    var shoulder=ball(0.17,featherDark,1.15,0.9,0.8);
+    wing.add(shoulder);
+    var primaries=featherRow(9,1.3,1.72,0.34,side,-0.1,0.38);
+    var secondaries=featherRow(8,0.92,1.22,0.36,side,-0.045,0.4);
+    secondaries.position.y=0.14;
+    var coverts=featherRow(8,0.52,0.74,0.3,side,0.01,0.34);
+    coverts.position.y=0.3;
+    wing.add(primaries);wing.add(secondaries);wing.add(coverts);
+    return{group:wing,rows:[primaries,secondaries,coverts],side:side};
+  }
+  hunterParts.wingL=buildWing(-1);
+  hunterParts.wingR=buildWing(1);
+  hunterParts.wingSpread=0.12;
+
+  /* ---------- arms: shoulder -> elbow -> wrist -> talon fingers ---------- */
   function buildArm(side){
     var sh=new THREE.Group();
     sh.position.set(side*0.37,1.08,0.04);
     spine.add(sh);
-    sh.add(joint(0.19,fur));               /* deltoid mass into torso */
-    sh.add(segment(0.095,0.86,fur));       /* upper arm, furred */
-    furTuft(sh,side*0.06,-0.12,-0.05,0.8,2.7,side*0.6);
+    sh.add(joint(0.19,featherMid));        /* feathered deltoid */
+    sh.add(segment(0.098,0.86,featherMid));/* upper arm, feathered */
+    featherTuft(sh,side*0.06,-0.14,-0.05,0.85,2.7,side*0.6,featherMid);
     var el=new THREE.Group();el.position.y=-0.94;sh.add(el);
-    el.add(joint(0.105,skinDark));         /* elbow */
-    /* fur thins out raggedly where the bare forearm begins */
-    furTuft(el,0,0.1,-0.04,0.55,2.9,0.3);
-    el.add(segment(0.068,0.84,skin));      /* far too long pale forearm */
-    var wr=new THREE.Group();wr.position.y=-0.92;el.add(wr);
-    wr.add(joint(0.095,skinDark));         /* wrist */
+    el.add(joint(0.1,skinDark));           /* elbow */
+    featherTuft(el,0,0.1,-0.04,0.55,2.9,0.3,featherMid);
+    el.add(segment(0.064,0.8,skin));       /* far too long pale forearm */
+    var wr=new THREE.Group();wr.position.y=-0.88;el.add(wr);
+    wr.add(joint(0.09,skinDark));          /* wrist */
     var palm=ball(0.11,skinDark,1.05,1.35,0.7);
     palm.position.y=-0.1;wr.add(palm);
     var fingers=[];
@@ -2018,12 +2692,12 @@ function buildHunter(){
       var fg=new THREE.Group();
       fg.position.set((fi-1.5)*0.075,-0.2,0.02);
       wr.add(fg);
-      fg.add(segment(0.026,0.24,skin));    /* fingers like twigs */
-      var fj=new THREE.Group();fj.position.y=-0.27;fg.add(fj);
-      fj.add(joint(0.03,skinDark));
-      fj.add(segment(0.022,0.16,skin));
-      var claw=new THREE.Mesh(organic(new THREE.ConeGeometry(0.028,0.4,7),0.1),clawMat);
-      claw.position.y=-0.36;claw.rotation.x=Math.PI;fj.add(claw);
+      fg.add(segment(0.025,0.26,skin));    /* talon fingers */
+      var fj=new THREE.Group();fj.position.y=-0.29;fg.add(fj);
+      fj.add(joint(0.029,skinDark));
+      fj.add(segment(0.021,0.17,skin));
+      var claw=new THREE.Mesh(organic(new THREE.ConeGeometry(0.03,0.34,7),0.1),clawMat);
+      claw.position.set(0,-0.32,0.03);claw.rotation.x=Math.PI-0.22;fj.add(claw);
       fingers.push({base:fg,tip:fj,spread:(fi-1.5)*0.16});
     }
     return{sh:sh,el:el,wr:wr,fingers:fingers};
@@ -2031,31 +2705,32 @@ function buildHunter(){
   hunterParts.armL=buildArm(-1);
   hunterParts.armR=buildArm(1);
 
-  /* ---------- legs: hip -> knee -> ankle -> toes ---------- */
+  /* ---------- legs: hip -> knee -> ankle -> talon toes ---------- */
   function buildLeg(side){
     var hip=new THREE.Group();
-    hip.position.set(side*0.24,-0.04,0);
+    hip.position.set(side*0.23,-0.04,0);
     hips.add(hip);
-    hip.add(joint(0.17,fur));              /* hip mass into pelvis */
-    hip.add(segment(0.135,0.44,fur));      /* thigh */
-    furTuft(hip,side*0.08,-0.3,-0.06,0.8,2.6,side*0.5);
+    hip.add(joint(0.17,featherMid));       /* feathered hip mass */
+    hip.add(segment(0.14,0.44,featherMid));/* thigh, feathered like an owl's */
+    featherTuft(hip,side*0.08,-0.3,-0.06,0.85,2.6,side*0.5,featherMid);
     var knee=new THREE.Group();knee.position.y=-0.55;hip.add(knee);
-    knee.add(joint(0.12,skinDark));        /* knee */
-    furTuft(knee,0,0.12,-0.05,0.6,2.9,-0.3);
-    knee.add(segment(0.088,0.44,skin));    /* shin */
-    var ankle=new THREE.Group();ankle.position.y=-0.55;knee.add(ankle);
-    ankle.add(joint(0.095,skinDark));      /* ankle */
-    var foot=ball(0.11,skinDark,0.95,0.6,1.7);
+    knee.add(joint(0.115,skinDark));       /* knee */
+    featherTuft(knee,0,0.12,-0.05,0.6,2.9,-0.3,featherMid);
+    knee.add(segment(0.082,0.46,skin));    /* bare shin */
+    var ankle=new THREE.Group();ankle.position.y=-0.57;knee.add(ankle);
+    ankle.add(joint(0.092,skinDark));      /* ankle */
+    var foot=ball(0.11,skinDark,0.95,0.6,1.65);
     foot.position.set(0,-0.05,0.1);ankle.add(foot);
     var toes=[];
-    for(var ti=0;ti<3;ti++){
+    for(var ti=0;ti<4;ti++){
+      var back=ti===3;
       var tg=new THREE.Group();
-      tg.position.set((ti-1)*0.085,-0.07,0.24);
+      tg.position.set(back?0:(ti-1)*0.088,-0.07,back?-0.1:0.24);
       ankle.add(tg);
-      var toeSeg=segment(0.034,0.13,skin);
-      tg.add(toeSeg);
-      var claw=new THREE.Mesh(organic(new THREE.ConeGeometry(0.032,0.36,7),0.1),clawMat);
-      claw.position.set(0,-0.2,0.03);claw.rotation.x=Math.PI-0.3;tg.add(claw);
+      tg.add(segment(0.033,0.14,skin));
+      var claw=new THREE.Mesh(organic(new THREE.ConeGeometry(0.034,0.3,7),0.1),clawMat);
+      claw.position.set(0,-0.16,back?-0.05:0.06);
+      claw.rotation.x=back?Math.PI+0.6:Math.PI-0.72;tg.add(claw);
       toes.push(tg);
     }
     return{hip:hip,knee:knee,ankle:ankle,toes:toes};
@@ -2068,190 +2743,208 @@ function buildHunter(){
   neck.position.set(0,1.24,0.08);
   spine.add(neck);
   hunterParts.neck=neck;
-  neck.add(joint(0.2,fur));                /* neck base into torso */
-  furTuft(neck,-0.16,0.02,-0.08,0.85,-0.6,0.8);
-  furTuft(neck,0.16,0.02,-0.08,0.85,-0.6,-0.8);
-  var neckSeg=new THREE.Mesh(organic(new THREE.CapsuleGeometry(0.105,0.52,5,14),0.055),skin);
+  neck.add(joint(0.2,featherMid));         /* neck base into torso */
+  /* feather ruff where neck meets shoulders */
+  var ruff=new THREE.Mesh(organic(new THREE.TorusGeometry(0.23,0.11,9,20),0.1),
+    featherMid);
+  ruff.position.set(0,0.06,-0.02);ruff.rotation.x=1.25;ruff.scale.set(1,0.85,1);
+  neck.add(ruff);
+  featherTuft(neck,-0.16,0.02,-0.08,0.85,-0.6,0.8,featherMid);
+  featherTuft(neck,0.16,0.02,-0.08,0.85,-0.6,-0.8,featherMid);
+  var neckSeg=new THREE.Mesh(organic(new THREE.CapsuleGeometry(0.1,0.5,5,13),0.055),
+    chestMat);
   neckSeg.position.y=0.3;neck.add(neckSeg);
-  /* mane of dark spikes where neck meets shoulders */
-  for(var mn=0;mn<7;mn++){
-    var mane=new THREE.Mesh(organic(new THREE.ConeGeometry(0.055,0.4,7),0.15),furDark);
-    var ma=(mn/6-0.5)*2.4;
-    mane.position.set(Math.sin(ma)*0.24,0.02,-Math.cos(ma)*0.14-0.05);
-    mane.rotation.set(-0.7,0,-Math.sin(ma)*0.8);neck.add(mane);
-  }
   var head=new THREE.Group();
   head.position.set(0,0.64,0.05);
   neck.add(head);
   hunterParts.head=head;
-  head.add(joint(0.17,skin));              /* skull base over neck top */
+  head.add(joint(0.16,chestMat));          /* skull base over neck top */
 
-  /* elongated animal skull + muzzle. The skull texture carries
-     matted fur over crown and back fading into bare face — no
-     separate fur cap sitting on top like a hat. */
-  var skull=ball(0.34,skullMat,0.74,1.3,1.32,0.032); /* stretched too tall, too long */
-  skull.position.set(0,0.12,-0.02);head.add(skull);
-  var brow=ball(0.27,skinDark,1.08,0.5,0.85,0.09);
-  brow.position.set(0,0.34,0.2);head.add(brow);
-  var muzzle=ball(0.21,skin,0.72,0.66,1.8,0.05);
-  muzzle.position.set(0,-0.14,0.4);head.add(muzzle);
-  furTuft(head,-0.14,-0.02,0.3,0.5,2.2,0.7);   /* whisker-bed scruff */
-  furTuft(head,0.14,-0.02,0.3,0.5,2.2,-0.7);
-  var nosePad=ball(0.1,noseMat,1.1,0.7,0.8,0.1);
-  nosePad.position.set(0,-0.05,0.74);head.add(nosePad);
-  /* irregular torn hole shape — the eye pits are wounds, not discs */
-  function tornHole(r){
-    var shape=new THREE.Shape(),n=15;
-    for(var i=0;i<=n;i++){
-      var a=i/n*Math.PI*2;
-      var rr=r*(0.72+0.34*Math.abs(Math.sin(a*2.7+sideSeed))+
-        (Math.random()-0.5)*0.22);
-      var px=Math.cos(a)*rr,py=Math.sin(a)*rr*1.45;
-      if(i===0)shape.moveTo(px,py);else shape.lineTo(px,py);
-    }
-    return new THREE.ShapeGeometry(shape);
-  }
-  var sideSeed=0;
+  /* the great cream facial disc over a feathered skull */
+  var skull=ball(0.34,featherMid,0.8,1.04,0.82,0.032);
+  skull.position.set(0,0.1,-0.06);head.add(skull);
+  var disc=ball(0.315,faceMat,0.94,1.1,0.5,0.018);
+  disc.position.set(0,0.08,0.12);head.add(disc);
+  /* brow feather ridges slanting down toward the beak — the
+     heart's top lobes, permanently furious */
   [-1,1].forEach(function(side){
-    sideSeed=side*2.1;
-    var nostril=ball(0.04,hollow,1,0.8,1,0.14);
-    nostril.position.set(side*0.06,-0.08,0.8);head.add(nostril);
-    /* deep pitch-black holes where eyes should be: swollen torn
-       skin rim, unlit void inside — no eyeball, no shine, blind */
-    var rim=new THREE.Mesh(organic(new THREE.TorusGeometry(0.112,0.042,9,22),0.16),skinDark);
-    rim.position.set(side*0.165,0.2,0.3);
-    rim.rotation.y=side*0.48;rim.scale.set(0.94,1.38,1);head.add(rim);
-    var socket=ball(0.125,hollow,0.96,1.48,0.5,0.12);
-    socket.position.set(side*0.16,0.2,0.27);
-    socket.rotation.y=side*0.48;head.add(socket);
-    var pit=new THREE.Mesh(tornHole(0.098),hollow);
-    pit.position.set(side*0.185,0.2,0.318);
-    pit.rotation.y=side*0.48;head.add(pit);
-    /* dried tear streak: tapered, ragged-edged stain, not a bar */
-    var streakShape=new THREE.Shape();
-    streakShape.moveTo(-0.032,0.21);
-    streakShape.quadraticCurveTo(-0.045,0.02,-0.016,-0.2);
-    streakShape.quadraticCurveTo(0,-0.25,0.014,-0.19);
-    streakShape.quadraticCurveTo(0.04,0.04,0.03,0.21);
-    streakShape.quadraticCurveTo(0,0.24,-0.032,0.21);
-    var streak=new THREE.Mesh(new THREE.ShapeGeometry(streakShape),
-      new THREE.MeshLambertMaterial({color:0x2a1c22,transparent:true,opacity:0.82}));
-    streak.position.set(side*0.19,-0.13,0.312);
-    streak.rotation.set(0.12,side*0.45,side*0.08);head.add(streak);
-    /* cheek fold pulled far back by the too-wide grin */
-    var cheek=ball(0.13,skinDark,0.5,1.2,1.7,0.1);
-    cheek.position.set(side*0.21,-0.2,0.16);
-    cheek.rotation.x=0.35;head.add(cheek);
-    var crease=new THREE.Mesh(organic(new THREE.CapsuleGeometry(0.011,0.26,3,6),0.2),
-      new THREE.MeshLambertMaterial({color:0x3a2c2c}));
-    crease.position.set(side*0.22,-0.08,0.34);
-    crease.rotation.set(0.3,side*0.5,side*0.55);head.add(crease);
+    var brow=ball(0.13,featherMid,1.5,0.42,0.55,0.09);
+    brow.position.set(side*0.14,0.34,0.24);
+    brow.rotation.z=side*-0.42;brow.rotation.y=side*0.3;
+    head.add(brow);
+    /* deep pitch-black holes where eyes should be: feathered rim,
+       unlit void inside — no eyeball, no shine, blind */
+    var rim=new THREE.Mesh(organic(new THREE.TorusGeometry(0.095,0.034,8,20),0.14),
+      featherDark);
+    rim.position.set(side*0.138,0.15,0.272);
+    rim.rotation.y=side*0.42;rim.scale.set(0.95,1.3,1);head.add(rim);
+    var socket=ball(0.1,hollow,0.95,1.35,0.45,0.1);
+    socket.position.set(side*0.135,0.15,0.262);
+    socket.rotation.y=side*0.42;head.add(socket);
+    var pit=ball(0.078,hollow,0.92,1.3,0.3,0.08);
+    pit.position.set(side*0.145,0.15,0.29);
+    pit.rotation.y=side*0.42;head.add(pit);
+    /* cheek feather fans sweeping back from the disc */
+    featherTuft(head,side*0.27,-0.06,0.1,0.62,1.9,side*1.15,featherMid);
   });
-  /* scruffy tufts between the antlers, growing out of the skull */
-  furTuft(head,0,0.46,-0.1,0.95,-0.55,0);
-  furTuft(head,-0.15,0.4,-0.14,0.7,-0.6,0.55);
-  furTuft(head,0.15,0.4,-0.14,0.7,-0.6,-0.55);
+  /* small hooked beak above the jaw */
+  var beakBase=ball(0.085,beakMat,0.85,0.8,1.15,0.06);
+  beakBase.position.set(0,-0.06,0.3);head.add(beakBase);
+  var beakHook=new THREE.Mesh(organic(new THREE.ConeGeometry(0.055,0.24,9),0.08),
+    beakMat);
+  beakHook.position.set(0,-0.17,0.36);beakHook.rotation.x=2.55;head.add(beakHook);
+  var beakTip=new THREE.Mesh(organic(new THREE.ConeGeometry(0.03,0.15,8),0.08),
+    clawMat);
+  beakTip.position.set(0,-0.27,0.33);beakTip.rotation.x=3.05;head.add(beakTip);
+  /* feather crest between the ear tufts */
+  featherTuft(head,0,0.44,-0.08,0.9,-0.5,0,featherMid);
+  featherTuft(head,-0.13,0.4,-0.12,0.65,-0.55,0.5,featherMid);
+  featherTuft(head,0.13,0.4,-0.12,0.65,-0.55,-0.5,featherMid);
 
-  /* antlers: branching bone, swept back */
-  [-1,1].forEach(function(side){
-    var antler=new THREE.Group();
-    antler.position.set(side*0.16,0.52,-0.08);
-    antler.rotation.z=side*-0.55;
-    antler.rotation.x=-0.78;
-    head.add(antler);
-    var beam=new THREE.Mesh(new THREE.CapsuleGeometry(0.042,0.9,4,8),bone);
-    beam.position.y=0.48;antler.add(beam);
-    [[0.2,0.42,0.5],[0.42,0.38,0.85],[0.62,0.32,1.2],[0.8,0.26,1.5]].forEach(function(tine){
-      var t=new THREE.Mesh(new THREE.CapsuleGeometry(0.026,tine[1],4,6),bone);
-      t.position.set(side*0.05,tine[0]+tine[1]/2*0.8,0.04);
-      t.rotation.z=side*-tine[2]*0.55;
-      t.rotation.x=-0.35;
-      antler.add(t);
-    });
-  });
-
-  /* oversized ears on pivots, swivelling toward sound */
+  /* ear tufts like horns, on pivots that swivel toward sound */
   [-1,1].forEach(function(side){
     var ear=new THREE.Group();
-    ear.position.set(side*0.25,0.36,-0.05);
-    var outer=new THREE.Mesh(organic(new THREE.ConeGeometry(0.26,1.2,12),0.07),fur);
-    outer.scale.set(1,1,0.42);
-    outer.position.set(side*0.22,0.48,0);outer.rotation.z=side*-0.58;
-    ear.add(outer);
-    var inner=new THREE.Mesh(organic(new THREE.ConeGeometry(0.15,0.9,10),0.09),
-      innerEarMat);
-    inner.scale.set(1,1,0.38);
-    inner.position.set(side*0.23,0.46,0.07);inner.rotation.z=side*-0.58;
-    ear.add(inner);
+    ear.position.set(side*0.23,0.38,-0.04);
+    for(var fi2=0;fi2<5;fi2++){
+      var len=0.52-Math.abs(fi2-2)*0.07;
+      var spike=new THREE.Mesh(organic(new THREE.ConeGeometry(0.052,len,7),0.12),
+        fi2%2?featherDark:featherMid);
+      spike.scale.set(1,1,0.45);
+      spike.position.set(side*(0.05+fi2*0.045),len*0.42,-fi2*0.02);
+      spike.rotation.z=side*-(0.34+fi2*0.13);
+      spike.rotation.x=-0.16-fi2*0.05;
+      ear.add(spike);
+    }
     head.add(ear);
     hunterParts[side<0?"earL":"earR"]=ear;
   });
 
-  /* ---------- the mouth: real jaw, gums, tongue, uneven teeth ---------- */
-  var mouthCavity=ball(0.2,hollow,1.2,0.9,1.85);
-  mouthCavity.position.set(0,-0.27,0.34);head.add(mouthCavity);
-  /* upper gum arc + teeth (fixed to skull) */
-  var upperGum=new THREE.Mesh(new THREE.TorusGeometry(0.175,0.045,8,18,Math.PI),gum);
-  upperGum.position.set(0,-0.22,0.42);
+  /* ---------- the mouth: huge hinged jaw under the beak ---------- */
+  var mouthCavity=ball(0.19,hollow,1.25,0.95,1.7);
+  mouthCavity.position.set(0,-0.3,0.22);head.add(mouthCavity);
+  var upperGum=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.042,8,18,Math.PI),gum);
+  upperGum.position.set(0,-0.26,0.3);
   upperGum.rotation.set(Math.PI/2,0,0);
-  upperGum.scale.set(1.25,1.85,1);
+  upperGum.scale.set(1.3,1.7,1);
   head.add(upperGum);
-  var upperLip=new THREE.Mesh(new THREE.TorusGeometry(0.19,0.03,8,18,Math.PI),lipMat);
-  upperLip.position.set(0,-0.19,0.44);
-  upperLip.rotation.set(Math.PI/2,0,0);
-  upperLip.scale.set(1.3,1.9,1);
-  head.add(upperLip);
   var ti2;
   for(ti2=0;ti2<11;ti2++){
-    var fx=(ti2-5)/5;                       /* -1..1 across the too-wide grin */
+    var fx=(ti2-5)/5;
     var fang=Math.abs(fx)>0.68;
-    var len=fang?0.34:(0.12+((ti2*37)%5)*0.03);
-    var tooth=new THREE.Mesh(new THREE.ConeGeometry(fang?0.036:0.026,len,6),bone);
-    tooth.position.set(fx*0.2,-0.24-len/2,0.72-Math.abs(fx)*0.38);
+    var len2=fang?0.36:(0.12+((ti2*37)%5)*0.03);
+    var tooth=new THREE.Mesh(new THREE.ConeGeometry(fang?0.037:0.026,len2,6),bone);
+    tooth.position.set(fx*0.2,-0.28-len2/2,0.56-Math.abs(fx)*0.34);
     tooth.rotation.x=Math.PI+(fx*0.12);
     tooth.rotation.z=fx*0.18;
     head.add(tooth);
   }
-  /* lower jaw on a hinge at the skull sides */
   var jaw=new THREE.Group();
-  jaw.position.set(0,-0.26,0.02);
+  jaw.position.set(0,-0.28,0.0);
   head.add(jaw);
   hunterParts.jaw=jaw;
   [-1,1].forEach(function(side){
-    var hinge=joint(0.09,skinDark);
+    var hinge=joint(0.085,skinDark);
     hinge.position.set(side*0.17,0,0);jaw.add(hinge);
   });
-  var jawBone=ball(0.19,skin,0.95,0.5,2.1);
-  jawBone.position.set(0,-0.1,0.34);jaw.add(jawBone);
-  var chin=ball(0.1,skinDark,0.9,0.65,1.2);
-  chin.position.set(0,-0.13,0.68);jaw.add(chin);
-  var lowerGum=new THREE.Mesh(new THREE.TorusGeometry(0.14,0.04,8,18,Math.PI),gum);
-  lowerGum.position.set(0,-0.02,0.36);
+  var jawBone=ball(0.185,chestMat,0.95,0.52,2.0);
+  jawBone.position.set(0,-0.1,0.3);jaw.add(jawBone);
+  var chin=ball(0.1,featherMid,0.9,0.65,1.15);
+  chin.position.set(0,-0.14,0.6);jaw.add(chin);
+  featherTuft(jaw,0,-0.2,0.52,0.5,2.6,0,featherMid); /* chin beard feathers */
+  var lowerGum=new THREE.Mesh(new THREE.TorusGeometry(0.135,0.038,8,18,Math.PI),gum);
+  lowerGum.position.set(0,-0.02,0.3);
   lowerGum.rotation.set(Math.PI/2,0,0);
-  lowerGum.scale.set(1,1.65,1);
+  lowerGum.scale.set(1.05,1.6,1);
   jaw.add(lowerGum);
-  var tongue=ball(0.12,tongueMat,0.8,0.32,2.4);
-  tongue.position.set(0,-0.03,0.38);jaw.add(tongue);
+  var tongue=ball(0.115,tongueMat,0.8,0.32,2.4);
+  tongue.position.set(0,-0.03,0.34);jaw.add(tongue);
   hunterParts.tongue=tongue;
-  /* drool strands that stretch as the jaw gapes */
   hunterParts.drool=[];
   [-1,1].forEach(function(side){
     var strand=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.013,1,5),
       new THREE.MeshLambertMaterial({color:0xcfd8c8,transparent:true,opacity:0.65}));
-    strand.position.set(side*0.17,-0.3,0.62);
+    strand.position.set(side*0.16,-0.34,0.5);
     head.add(strand);hunterParts.drool.push(strand);
   });
   for(ti2=0;ti2<8;ti2++){
     var fx2=(ti2-3.5)/3.5;
     var fang2=Math.abs(fx2)>0.72;
-    var len2=fang2?0.27:(0.09+((ti2*53)%5)*0.026);
-    var tooth2=new THREE.Mesh(new THREE.ConeGeometry(fang2?0.032:0.023,len2,6),bone);
-    tooth2.position.set(fx2*0.17,-0.02+len2/2,0.66-Math.abs(fx2)*0.34);
+    var len3=fang2?0.28:(0.09+((ti2*53)%5)*0.026);
+    var tooth2=new THREE.Mesh(new THREE.ConeGeometry(fang2?0.033:0.023,len3,6),bone);
+    tooth2.position.set(fx2*0.165,-0.02+len3/2,0.58-Math.abs(fx2)*0.32);
     tooth2.rotation.z=-fx2*0.15;
     jaw.add(tooth2);
   }
+
+  /* ---------- moths fluttering around it ---------- */
+  var mothTex=(function(){
+    var cv=document.createElement("canvas");cv.width=128;cv.height=80;
+    var c=cv.getContext("2d");
+    c.clearRect(0,0,128,80);
+    [-1,1].forEach(function(side){
+      var g=c.createRadialGradient(64+side*26,38,4,64+side*26,38,42);
+      g.addColorStop(0,"rgba(232,220,196,.98)");
+      g.addColorStop(0.7,"rgba(190,168,138,.95)");
+      g.addColorStop(1,"rgba(140,118,92,.9)");
+      c.fillStyle=g;
+      c.beginPath();
+      c.ellipse(64+side*30,30,32,17,side*-0.5,0,7);c.fill();
+      c.beginPath();
+      c.ellipse(64+side*24,56,24,13,side*0.45,0,7);c.fill();
+      c.fillStyle="rgba(52,40,30,.9)";
+      c.beginPath();c.arc(64+side*40,26,6,0,7);c.fill();
+      c.beginPath();c.arc(64+side*30,54,4.4,0,7);c.fill();
+    });
+    c.fillStyle="#4a3a2c";
+    c.beginPath();c.ellipse(64,42,6,24,0,0,7);c.fill();
+    c.strokeStyle="rgba(52,40,30,.9)";c.lineWidth=2.4;
+    [-1,1].forEach(function(side){
+      c.beginPath();c.moveTo(64,20);
+      c.quadraticCurveTo(64+side*16,4,64+side*26,2);c.stroke();
+    });
+    var t=new THREE.CanvasTexture(cv);
+    t.colorSpace=THREE.SRGBColorSpace;
+    return t;
+  })();
+  var MOTH_N=14;
+  var mothMesh=new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(0.19,0.12),
+    new THREE.MeshLambertMaterial({map:mothTex,transparent:true,alphaTest:0.35,
+      side:THREE.DoubleSide,emissive:0x2a2118,emissiveIntensity:0.8}),
+    MOTH_N);
+  mothMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mothMesh.frustumCulled=false;
+  hunter.add(mothMesh);
+  var mothData=[];
+  for(var mi=0;mi<MOTH_N;mi++)mothData.push({
+    r:0.45+Math.random()*0.7,h:0.5+Math.random()*2.1,
+    speed:(0.7+Math.random()*1.5)*(Math.random()<0.5?-1:1),
+    phase:Math.random()*Math.PI*2,bob:1.6+Math.random()*2.6,
+    flap:16+Math.random()*14,scale:0.75+Math.random()*0.8});
+  var _mothDummy=new THREE.Object3D();
+  hunterParts.moths=mothMesh;
+  hunterParts.updateMoths=function(t,agitation){
+    for(var i=0;i<MOTH_N;i++){
+      var m=mothData[i];
+      var a=m.phase+t*m.speed*(1+agitation*0.9);
+      var rr=m.r*(1+Math.sin(t*0.9+m.phase*3)*0.22+agitation*0.2);
+      _mothDummy.position.set(
+        Math.cos(a)*rr,
+        m.h+Math.sin(t*m.bob+m.phase*5)*(0.16+agitation*0.14),
+        Math.sin(a)*rr);
+      _mothDummy.rotation.set(
+        Math.sin(t*m.flap+m.phase)*0.85,-a+(m.speed>0?0:Math.PI),
+        Math.cos(t*m.flap*0.9+m.phase)*0.5);
+      var flapScale=m.scale*(0.55+Math.abs(Math.sin(t*m.flap+m.phase))*0.6);
+      _mothDummy.scale.set(flapScale,m.scale,1);
+      _mothDummy.updateMatrix();
+      mothMesh.setMatrixAt(i,_mothDummy.matrix);
+    }
+    mothMesh.instanceMatrix.needsUpdate=true;
+  };
+  hunterParts.updateMoths(0,0);
 }
-hunter.scale.setScalar(0.9); /* too tall; antlers swept back clear the ceiling */
+hunter.scale.setScalar(0.9); /* tall, hunched; wings drag, tufts clear the ceiling */
 if(window.requestIdleCallback)requestIdleCallback(buildHunter,{timeout:2500});
 else setTimeout(buildHunter,900);
 /* cold mist that clings to it — one cheap Points cloud, no new lights */
@@ -2592,6 +3285,20 @@ function sfx(name,pan,vol){
   else if(name==="scream")screamSound(pan,vol);
   else if(name==="sniff")sniffSound(pan,vol);
   else if(name==="fabric")noiseBurst(0.28,0.12*vol,1400,pan);
+  else if(name==="owlScreech"){
+    /* barn-owl hiss-screech over the roar: breathy noise sweeping
+       down through a high band, with a thin falling tone inside */
+    noiseBurst(0.85,0.34*vol,3400,pan);
+    setTimeout(function(){noiseBurst(0.6,0.24*vol,2100,pan)},130);
+    tone(2380,0.8,"sawtooth",0.045*vol,1180,pan);
+    tone(3160,0.55,"sine",0.05*vol,1740,pan);
+  }
+  else if(name==="wingRustle"){
+    /* layered feathers shaking out: soft broad noise, twice */
+    noiseBurst(0.34,0.2*vol,950,pan);
+    setTimeout(function(){noiseBurst(0.3,0.15*vol,720,pan)},150);
+    setTimeout(function(){noiseBurst(0.24,0.1*vol,1250,pan)},300);
+  }
   else if(name==="flap")noiseBurst(0.22,0.2*vol,520,pan);
   else if(name==="flightCollect"){tone(1046,0.14,"sine",0.15);setTimeout(function(){tone(1568,0.24,"sine",0.13)},80)}
 }
@@ -2758,7 +3465,7 @@ function startGame(){
   $("hud").classList.remove("hidden");
   $("controls").classList.remove("hidden");
   vrOnStartGame();
-  toast("It is somewhere in here. Move quiet.",3400);
+  toast("The Moth Owl is somewhere in here. Move quiet.",3400);
 }
 function endGame(won){
   if(!won){startJumpScare();return}
@@ -2780,7 +3487,7 @@ function endGame(won){
 }
 /* ---------------- Jump scare ----------------
    Death is not a menu: on contact it is suddenly IN your face —
-   lunging in until the torn eye-holes and gaping jaw fill the
+   lunging in until the white face, black-hole eyes and gaping jaw fill the
    screen, head snapping sideways, claws reaching past the camera,
    bloom flaring, VHS tearing, scream and roar together. Then
    black, and only then the end card. ~1.45s, calmer with
@@ -2806,9 +3513,9 @@ function finishCaught(){
   if(bloomPass)bloomPass.strength=BLOOM_BASE;
   if(!vrActive&&camera.fov!==72){camera.fov=72;camera.updateProjectionMatrix()}
   vrSetDanger(0.3);vrRefreshMenu();
-  $("endTitle").textContent="It heard you";
+  $("endTitle").textContent="The Moth Owl heard you";
   $("endStats").innerHTML=
-    "Blind, patient, and listening the whole time.<br>"+
+    "That white face, those black-hole eyes — blind, patient, and listening the whole time.<br>"+
     "Time <b>"+fmtTime(elapsed)+"</b> &nbsp;·&nbsp; Bonus feathers <b>"+bonusCount+"/3</b><br>"+
     "Peak noise <b>"+Math.round(peakNoise*100)+"%</b> &nbsp;·&nbsp; Time heard <b>"+fmtTime(heardTime)+"</b>";
   $("replayBtn").textContent="Try again — quieter";
@@ -2896,6 +3603,18 @@ function updateJumpScare(dt){
     var ear=hunterParts[pair[0]];
     if(ear)ear.rotation.set(-0.55,0,pair[1]*0.3);
   });
+  if(hunterParts.wingL&&hunterParts.wingR){
+    hunterParts.wingSpread=1;
+    [hunterParts.wingL,hunterParts.wingR].forEach(function(wing){
+      wing.group.rotation.set(0.02,wing.side*0.1,
+        wing.side*(0.98+Math.sin(jumpT*31+wing.side)*0.07*calm));
+      wing.rows.forEach(function(row,ri){
+        row.rotation.x=-0.08-ri*0.06+
+          Math.sin(jumpT*37+ri*2)*0.05*calm;
+      });
+    });
+    if(hunterParts.updateMoths)hunterParts.updateMoths(jumpT*2.2,1.2);
+  }
 
   /* place the HEAD dead-centre in front of the camera, whatever
      the pose does: rough-place the body, measure the head, shift */
@@ -4071,6 +4790,8 @@ function applyVrQuality(){
       flowerMeshes[keys[i]].visible=vrQualityStep<3;
   }
   hunterMist.visible=vrQualityStep<2;
+  if(typeof decorGroup!=="undefined")decorGroup.visible=vrQualityStep<2;
+  if(hunterParts.moths)hunterParts.moths.visible=vrQualityStep<2;
   if(vrQualityStep>=2)vrStaticMesh.visible=false;
 }
 function updateVrQuality(dt,rawMs){
@@ -4992,6 +5713,8 @@ function updateHunter(dt){
     var rPan=Math.sin(Math.atan2(hunterState.x-player.x,
       hunterState.z-player.z)+player.yaw+Math.PI);
     sfx("roar",rPan,clamp(1.25-dNearEarly/22,0.25,1.2));
+    sfx("owlScreech",rPan,clamp(1.1-dNearEarly/24,0.2,1.05));
+    sfx("wingRustle",rPan,clamp(1.15-dNearEarly/20,0.25,1.1));
   }
   hunterState.wasLoud=loudNow;
   /* ---- dead-end curtain: it pauses and sniffs at the entrance ----
@@ -5125,6 +5848,7 @@ function updateHunter(dt){
   if(crawling&&!hunterState.wasCrawling&&dNear<19){
     var pan0=Math.sin(Math.atan2(hunterState.x-player.x,hunterState.z-player.z)+player.yaw+Math.PI);
     sfx("bump",pan0,0.45);sfx("scrape",pan0,1.1);   /* claws hit the floor */
+    sfx("wingRustle",pan0,0.9);                      /* wings shake out */
   }
   hunterState.wasCrawling=crawling;
 
@@ -5220,7 +5944,7 @@ function updateHunter(dt){
     }
   }
 
-  /* ---- body animation: jointed skinwalker pose ----
+  /* ---- body animation: jointed Moth Owl pose ----
      Upright and listening when calm; true all-fours quadruped when
      hunting — spine horizontal, arms planted, legs bent under it.
      Every joint bends through the stride; segments stay connected. */
@@ -5262,7 +5986,7 @@ function updateHunter(dt){
     neck.position.y=1.24+(listening?0.06:0)-sniffDip*0.06;
     head.rotation.y=hunterState.headYaw*0.5+hunterState.twitch+
       Math.sin(phase)*0.16*c*moving;
-    head.rotation.z=((listening||still)?(still?0.58:0.44)*(relAng>=0?1:-1):
+    head.rotation.z=((listening||still)?(still?0.85:0.72)*(relAng>=0?1:-1):
         Math.sin(elapsed*0.8)*0.16)+
       hunterState.twitch*0.85+Math.sin(phase)*0.12*c*moving+
       hunterState.wallSide*wall*0.55;    /* head twists on the wall */
@@ -5378,6 +6102,34 @@ function updateHunter(dt){
   poseLeg(hunterParts.legL,Math.PI,-1);
   poseLeg(hunterParts.legR,0,1);
 
+  /* wings: drag folded like a cape while calm, half-spread while
+     hunting, thrown wide for the roar and the still-then-burst.
+     Feather rows lag behind the wing root so they sway and settle. */
+  if(hunterParts.wingL&&hunterParts.wingR){
+    var spreadTarget=hunterState.roarT<1.15?1:
+      (still?0.82:(hearing?0.58:(c>0.4?0.4:(listening?0.3:0.12))));
+    hunterParts.wingSpread=lerp(hunterParts.wingSpread||0.12,spreadTarget,
+      clamp(dt*(spreadTarget>(hunterParts.wingSpread||0.12)?7:2.6),0,1));
+    var wsp=hunterParts.wingSpread;
+    [hunterParts.wingL,hunterParts.wingR].forEach(function(wing){
+      var side=wing.side;
+      wing.group.rotation.z=side*(0.16+wsp*0.5)+
+        Math.sin(phase+side)*0.045*moving;
+      wing.group.rotation.x=lerp(0.62,0.15,c)-wsp*0.34+
+        Math.sin(elapsed*1.9+side*2)*0.03;
+      wing.group.rotation.y=side*(0.3-wsp*0.16)+wall*side*0.2;
+      wing.rows.forEach(function(row,ri){
+        row.rotation.x=Math.sin(elapsed*2.2+ri*1.3+side)*0.035+
+          Math.sin(phase-ri*0.7)*0.05*moving-wsp*ri*0.07;
+      });
+    });
+    if(hunterParts.moths)
+      hunterParts.moths.visible=!(vrActive&&vrQualityStep>=2);
+    if(hunterParts.updateMoths)
+      hunterParts.updateMoths(elapsed,
+        clamp(wsp+(hearing?0.35:0),0,1.2));
+  }
+
   /* you hear it before you see it */
   var rel=Math.atan2(hunterState.x-player.x,hunterState.z-player.z);
   var pan=Math.sin(rel+player.yaw+Math.PI);
@@ -5409,6 +6161,7 @@ function updateHunter(dt){
     hunterState.screamCd=36+Math.random()*22;      /* it is out there */
     hunterState.roarT=0;
     sfx("scream",pan,clamp(1.05-dToPlayer/32,0.18,0.6));
+    sfx("owlScreech",pan,clamp(0.8-dToPlayer/36,0.12,0.5));
   }
   /* analog presence grows as it nears (grain/static/distortion) */
   vhsTarget=Math.pow(clamp((11.5-dToPlayer)/11.5,0,1),1.4)*0.9;
