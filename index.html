@@ -115,7 +115,7 @@
   @media(max-width:680px){.grid{grid-template-columns:1fr}}
   .card{background:rgba(13,19,30,.82);border:1px solid rgba(243,234,216,.16);border-radius:18px;padding:16px;backdrop-filter:blur(8px)}
   .card h2{margin:0 0 10px;font-size:14px;letter-spacing:.16em;color:#ffd76a}
-  #owlPreview{display:block;margin:0 auto;width:190px;max-width:60vw}
+  #owlPreview{display:block;margin:0 auto;width:252px;max-width:78vw}
   .swatches{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0 4px}
   .sw{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.25);padding:0}
   .sw.sel{border-color:#ffd76a;box-shadow:0 0 0 3px rgba(255,215,106,.35)}
@@ -297,88 +297,198 @@
     <div class="grid">
       <div class="card">
         <h2>YOUR OWL</h2>
-        <svg id="owlPreview" viewBox="0 0 220 230" aria-label="Owl preview">
+        <svg id="owlPreview" viewBox="0 0 280 322" aria-label="Owl preview">
           <defs>
-            <radialGradient id="owlSheen" cx="38%" cy="26%" r="80%">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity=".34"/>
-              <stop offset="45%" stop-color="#ffffff" stop-opacity=".06"/>
-              <stop offset="100%" stop-color="#000000" stop-opacity=".28"/>
+            <radialGradient id="hubBody" cx="38%" cy="24%" r="85%">
+              <stop offset="0%" class="hubBody0" stop-color="#a9bfd2"/>
+              <stop offset="48%" class="hubBody1" stop-color="#7189a3"/>
+              <stop offset="100%" class="hubBody2" stop-color="#42566c"/>
             </radialGradient>
-            <linearGradient id="owlHatGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#5a4390"/><stop offset="100%" stop-color="#2c1f4a"/>
+            <linearGradient id="hubDark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" class="hubDark0" stop-color="#647d97"/>
+              <stop offset="100%" class="hubDark1" stop-color="#33465c"/>
             </linearGradient>
+            <radialGradient id="hubBelly" cx="50%" cy="30%" r="80%">
+              <stop offset="0%" class="hubBelly0" stop-color="#fffaf0"/>
+              <stop offset="62%" class="hubBelly1" stop-color="#f4ecd8"/>
+              <stop offset="100%" class="hubBelly2" stop-color="#d9c8a4"/>
+            </radialGradient>
+            <linearGradient id="hubFeather" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" class="hubFeather0" stop-color="#4f657c"/>
+              <stop offset="46%" class="hubFeather1" stop-color="#7189a3"/>
+              <stop offset="79%" class="hubFeather2" stop-color="#8fa6bc"/>
+              <stop offset="85%" class="hubFeather3" stop-color="#f7ead0"/>
+              <stop offset="100%" class="hubFeather4" stop-color="#e8d5ae"/>
+            </linearGradient>
+            <linearGradient id="hubFeatherDark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" class="hubFeatherD0" stop-color="#3c5068"/>
+              <stop offset="48%" class="hubFeatherD1" stop-color="#5d748e"/>
+              <stop offset="79%" class="hubFeatherD2" stop-color="#7d95ab"/>
+              <stop offset="85%" class="hubFeatherD3" stop-color="#f2e2c2"/>
+              <stop offset="100%" class="hubFeatherD4" stop-color="#dec69c"/>
+            </linearGradient>
+            <radialGradient id="hubDisc" cx="50%" cy="38%" r="75%">
+              <stop offset="0%" stop-color="#fffaf0"/>
+              <stop offset="70%" stop-color="#f7ecd2"/>
+              <stop offset="100%" stop-color="#e3d0a8"/>
+            </radialGradient>
+            <radialGradient id="hubEye" cx="38%" cy="32%" r="80%">
+              <stop offset="0%" stop-color="#54402a"/>
+              <stop offset="45%" stop-color="#1d1409"/>
+              <stop offset="100%" stop-color="#050302"/>
+            </radialGradient>
+            <linearGradient id="hubHat" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#5a4390"/>
+              <stop offset="55%" stop-color="#3d2b63"/>
+              <stop offset="100%" stop-color="#241741"/>
+            </linearGradient>
+            <linearGradient id="hubGold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffe9a8"/>
+              <stop offset="52%" stop-color="#e8b93d"/>
+              <stop offset="100%" stop-color="#a8760e"/>
+            </linearGradient>
+            <linearGradient id="hubBranch" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#9c6a3d"/>
+              <stop offset="55%" stop-color="#6e4525"/>
+              <stop offset="100%" stop-color="#452a14"/>
+            </linearGradient>
+            <clipPath id="hubBellyClip">
+              <ellipse cx="140" cy="207" rx="52" ry="58"/>
+            </clipPath>
           </defs>
-          <!-- short tail fan, rounded feather ends -->
-          <g id="owlTail" fill="#4f657c">
-            <path d="M76 182 q-14 20 -6 38 q14 -2 16 -32 Z"/>
-            <path d="M94 190 q-6 24 2 38 q12 -6 10 -36 Z"/>
-            <path d="M112 192 q2 24 12 34 q10 -10 2 -36 Z"/>
-            <path d="M128 186 q12 18 22 24 q6 -14 -8 -30 Z"/>
+          <!-- golden moon ring + stars, like the perch photo -->
+          <circle cx="140" cy="152" r="121" fill="none" stroke="url(#hubGold)"
+            stroke-width="5" opacity=".5"/>
+          <circle cx="140" cy="152" r="121" fill="none" stroke="#ffd76a"
+            stroke-width="11" opacity=".12"/>
+          <g fill="#ffe9a8">
+            <circle cx="34" cy="42" r="2.2"/><circle cx="66" cy="20" r="1.6"/>
+            <circle cx="238" cy="34" r="2"/><circle cx="256" cy="86" r="1.5"/>
+            <circle cx="22" cy="110" r="1.6"/><circle cx="214" cy="14" r="1.4"/>
+            <path d="M46 74 l2.4 6 6 2.4 -6 2.4 -2.4 6 -2.4 -6 -6 -2.4 6 -2.4 Z"/>
+            <path d="M240 150 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z"/>
           </g>
-          <!-- broad rounded owl wings, scalloped feather tips (no membrane) -->
-          <path d="M64 84 Q30 72 15 98 Q7 116 20 128 Q8 138 15 154 Q30 158 37 172 Q52 166 59 148 Q67 116 64 84 Z" id="owlWingL" fill="#4f657c"/>
-          <path d="M156 84 Q190 72 205 98 Q213 116 200 128 Q212 138 205 154 Q190 158 183 172 Q168 166 161 148 Q153 116 156 84 Z" id="owlWingR" fill="#4f657c"/>
-          <g fill="none" stroke="#f4ecd8" stroke-opacity=".55" stroke-width="2.6" stroke-linecap="round">
-            <path d="M60 96 Q38 90 24 106"/><path d="M60 114 Q36 112 24 128"/>
-            <path d="M60 132 Q40 134 30 150"/><path d="M160 96 Q182 90 196 106"/>
-            <path d="M160 114 Q184 112 196 128"/><path d="M160 132 Q180 134 190 150"/>
+          <!-- tail fan below the branch (feathers drawn by script) -->
+          <g id="hubTail"></g>
+          <!-- wings folded down at the sides: layered shingle
+               feathers with pale tips (drawn by script) -->
+          <g id="hubWingL"></g>
+          <g id="hubWingR"></g>
+          <!-- round chubby body + cream belly -->
+          <ellipse cx="140" cy="190" rx="73" ry="79" id="owlBody" fill="url(#hubBody)"/>
+          <ellipse cx="140" cy="207" rx="52" ry="58" id="owlBelly" fill="url(#hubBelly)"/>
+          <g id="hubBellyMarks" clip-path="url(#hubBellyClip)"></g>
+          <ellipse cx="140" cy="207" rx="52" ry="58" fill="none"
+            stroke="#c9a86a" stroke-opacity=".35" stroke-width="2"/>
+          <!-- perch branch -->
+          <path d="M6 282 Q90 264 150 270 Q220 276 276 258 L278 274 Q214 294 142 288 Q70 282 4 296 Z"
+            fill="url(#hubBranch)"/>
+          <path d="M14 284 Q96 268 158 274 Q222 279 268 264" fill="none"
+            stroke="#c98d54" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+          <path d="M52 292 q-16 12 -30 12 q10 -14 26 -18 Z" fill="#5d4526"/>
+          <g fill="#3f7a52">
+            <path d="M38 274 q-14 -12 -26 -10 q8 12 22 14 Z"/>
+            <path d="M52 270 q-8 -16 -20 -20 q2 14 14 22 Z"/>
+            <path d="M238 264 q12 -14 26 -14 q-6 14 -20 16 Z"/>
+            <path d="M226 268 q4 -18 16 -24 q2 16 -8 26 Z"/>
           </g>
-          <g fill="none" stroke="#33465c" stroke-opacity=".35" stroke-width="2.2" stroke-linecap="round">
-            <path d="M61 105 Q40 102 28 116"/><path d="M61 123 Q42 124 32 140"/>
-            <path d="M159 105 Q180 102 192 116"/><path d="M159 123 Q178 124 188 140"/>
+          <!-- gold feet gripping the branch -->
+          <g id="hubFeet">
+            <g fill="url(#hubGold)">
+              <ellipse cx="108" cy="264" rx="17" ry="10"/>
+              <ellipse cx="172" cy="264" rx="17" ry="10"/>
+            </g>
+            <g fill="url(#hubGold)" stroke="#8a5f0c" stroke-width="1.4">
+              <path d="M94 268 q-4 14 3 20 q7 -8 6 -20 Z"/>
+              <path d="M106 270 q-2 15 5 21 q6 -9 4 -21 Z"/>
+              <path d="M118 268 q0 14 7 19 q5 -10 2 -20 Z"/>
+              <path d="M158 268 q-4 14 3 20 q7 -8 6 -20 Z"/>
+              <path d="M170 270 q-2 15 5 21 q6 -9 4 -21 Z"/>
+              <path d="M182 268 q0 14 7 19 q5 -10 2 -20 Z"/>
+            </g>
+            <g fill="#2c2118">
+              <path d="M96 286 l4 8 4 -7 Z"/><path d="M109 289 l4 8 4 -8 Z"/>
+              <path d="M122 285 l5 7 3 -8 Z"/><path d="M160 286 l4 8 4 -7 Z"/>
+              <path d="M173 289 l4 8 4 -8 Z"/><path d="M186 285 l5 7 3 -8 Z"/>
+            </g>
           </g>
-          <!-- round chubby body merged with the head -->
-          <ellipse cx="110" cy="140" rx="65" ry="63" id="owlBody" fill="#7189a3"/>
-          <ellipse cx="110" cy="158" rx="41" ry="45" id="owlBelly" fill="#f4ecd8"/>
-          <g fill="none" stroke="#7d8fa3" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round">
-            <path d="M86 134 q8 8 16 0 q8 8 16 0 q8 8 16 0"/>
-            <path d="M82 152 q9 9 18 0 q9 9 18 0 q9 9 18 0"/>
-            <path d="M86 171 q8 8 16 0 q8 8 16 0 q8 8 16 0"/>
-            <path d="M94 188 q7 7 14 0 q7 7 14 0"/>
-          </g>
-          <ellipse cx="110" cy="140" rx="65" ry="63" fill="url(#owlSheen)"/>
+          <!-- ear tufts -->
+          <path d="M92 62 Q66 52 58 24 Q84 26 102 44 Q100 60 92 62 Z"
+            id="owlEarL" fill="url(#hubDark)"/>
+          <path d="M188 62 Q214 52 222 24 Q196 26 178 44 Q180 60 188 62 Z"
+            id="owlEarR" fill="url(#hubDark)"/>
+          <path d="M88 54 Q74 44 70 32 Q86 36 94 46 Z" fill="#ffffff" opacity=".16"/>
+          <path d="M192 54 Q206 44 210 32 Q194 36 186 46 Z" fill="#ffffff" opacity=".16"/>
+          <!-- big round head -->
+          <circle cx="140" cy="104" r="67" id="owlHead" fill="url(#hubBody)"/>
+          <!-- cream heart-shaped facial disc -->
+          <path d="M140 164 C104 146 76 126 78 94 C80 62 108 48 127 63
+                   C136 70 140 80 140 90 C140 80 144 70 153 63
+                   C172 48 200 62 202 94 C204 126 176 146 140 164 Z"
+            fill="url(#hubDisc)" stroke="#c9a86a" stroke-opacity=".55" stroke-width="2.4"/>
+          <path d="M140 92 L128 66 Q140 58 152 66 Z" fill="url(#hubDark)" opacity=".85"/>
+          <!-- huge round eyes with gold rings -->
+          <circle cx="111" cy="107" r="23" fill="none" stroke="url(#hubGold)" stroke-width="5.5"/>
+          <circle cx="169" cy="107" r="23" fill="none" stroke="url(#hubGold)" stroke-width="5.5"/>
+          <circle cx="111" cy="107" r="18.5" fill="url(#hubEye)"/>
+          <circle cx="169" cy="107" r="18.5" fill="url(#hubEye)"/>
+          <circle cx="117" cy="100" r="5.2" fill="#ffffff"/>
+          <circle cx="175" cy="100" r="5.2" fill="#ffffff"/>
+          <circle cx="104" cy="114" r="2.4" fill="#ffe9a8"/>
+          <circle cx="162" cy="114" r="2.4" fill="#ffe9a8"/>
+          <!-- tiny gold beak -->
+          <path d="M140 120 L154 134 L140 150 L126 134 Z" fill="url(#hubGold)"
+            stroke="#8a5f0c" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M140 120 L140 150 M126 134 L154 134" stroke="#8a5f0c"
+            stroke-width="1.3" opacity=".6"/>
+          <ellipse cx="112" cy="140" rx="11" ry="6" fill="#e8a33d" opacity=".18"/>
+          <ellipse cx="168" cy="140" rx="11" ry="6" fill="#e8a33d" opacity=".18"/>
+          <!-- gloves at the folded wingtips (cosmetic) -->
           <g id="owlGloves" class="hidden">
-            <circle cx="24" cy="152" r="15" fill="#b3352c"/><circle cx="196" cy="152" r="15" fill="#b3352c"/>
-            <rect x="12" y="132" width="24" height="10" rx="5" fill="#f3ead8"/><rect x="184" y="132" width="24" height="10" rx="5" fill="#f3ead8"/>
-            <path d="M16 148 q8 6 16 0 M188 148 q8 6 16 0" stroke="#7e2019" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            <circle cx="42" cy="238" r="17" fill="#b3352c"/>
+            <circle cx="238" cy="238" r="17" fill="#b3352c"/>
+            <rect x="28" y="216" width="28" height="11" rx="5.5" fill="#f3ead8"/>
+            <rect x="224" y="216" width="28" height="11" rx="5.5" fill="#f3ead8"/>
+            <path d="M32 234 q10 7 20 0 M228 234 q10 7 20 0" stroke="#7e2019"
+              stroke-width="2.6" fill="none" stroke-linecap="round"/>
           </g>
-          <!-- rounded ear tufts -->
-          <path d="M74 44 Q54 28 60 12 Q80 14 92 32 Q84 46 74 44 Z" id="owlEarL" fill="#4f657c"/>
-          <path d="M146 44 Q166 28 160 12 Q140 14 128 32 Q136 46 146 44 Z" id="owlEarR" fill="#4f657c"/>
-          <circle cx="110" cy="70" r="53" id="owlHead" fill="#7189a3"/>
-          <circle cx="110" cy="70" r="53" fill="url(#owlSheen)"/>
-          <!-- heart-shaped facial disc with a clear cream edge -->
-          <path d="M110 114 Q59 95 61 60 Q63 31 90 33 Q104 34 110 50 Q116 34 130 33 Q157 31 159 60 Q161 95 110 114 Z" fill="#fbf3dd"/>
-          <path d="M110 107 Q70 90 71 60 Q72 41 91 42 Q104 43 110 54 Q116 43 129 42 Q148 41 149 60 Q150 90 110 107 Z" fill="none" stroke="#c9a86a" stroke-opacity=".6" stroke-width="2.6"/>
-          <circle cx="90" cy="66" r="14" fill="#241708"/><circle cx="130" cy="66" r="14" fill="#241708"/>
-          <circle cx="90" cy="66" r="9" fill="#0d0903"/><circle cx="130" cy="66" r="9" fill="#0d0903"/>
-          <circle cx="94.5" cy="61" r="3.5" fill="#fff"/><circle cx="134.5" cy="61" r="3.5" fill="#fff"/>
-          <circle cx="86" cy="71" r="1.7" fill="#ffe9a8"/><circle cx="126" cy="71" r="1.7" fill="#ffe9a8"/>
-          <path d="M99 82 L121 82 L110 100 Q103 91 99 82 Z" fill="#e8a33d"/>
-          <path d="M104 87 L116 87 L110 96 Z" fill="#c47f24"/>
+          <!-- wizard hat with gold star + hanging star (cosmetic) -->
           <g id="owlHat" class="hidden">
-            <path d="M110 0 Q128 24 144 54 L76 54 Q92 22 110 0 Z" fill="url(#owlHatGrad)"/>
-            <path d="M110 0 Q122 8 130 24 Q116 18 106 24 Q104 10 110 0 Z" fill="#6b52a3"/>
-            <ellipse cx="110" cy="56" rx="63" ry="11" fill="#2c1f4a"/>
-            <ellipse cx="110" cy="53.5" rx="63" ry="9.5" fill="#3d2b63"/>
-            <path d="M88 40 L132 40 L139 53 L81 53 Z" fill="#c9a227"/>
-            <circle cx="104" cy="22" r="3" fill="#ffd76a"/><circle cx="122" cy="31" r="2.4" fill="#ffe9a8"/>
-            <circle cx="97" cy="31" r="2" fill="#ffe9a8"/>
-            <path d="M118 8 a7 7 0 1 0 5 12 a5.6 5.6 0 1 1 -5 -12 Z" fill="#ffd76a"/>
+            <path d="M94 66 C106 34 126 14 150 7 C170 1 186 13 192 30
+                     C196 43 188 52 177 49 C187 57 192 64 194 72
+                     L90 74 C90 70 92 68 94 66 Z" fill="url(#hubHat)"/>
+            <path d="M112 44 C124 26 140 16 156 13 C142 24 130 36 122 50 Z"
+              fill="#ffffff" opacity=".14"/>
+            <path d="M150 24 l4.6 11.4 12.2 1 -9.3 8 3 11.9 -10.5 -6.6
+                     -10.5 6.6 3 -11.9 -9.3 -8 12.2 -1 Z" fill="url(#hubGold)"
+              stroke="#8a5f0c" stroke-width="1.4" stroke-linejoin="round"/>
+            <circle cx="118" cy="52" r="3" fill="#ffd76a"/>
+            <path d="M196 34 a8 8 0 1 0 6 14 a6.4 6.4 0 1 1 -6 -14 Z" fill="#ffd76a"/>
+            <ellipse cx="140" cy="76" rx="82" ry="13" fill="#241741"/>
+            <ellipse cx="140" cy="73" rx="82" ry="12" fill="#3d2b63"/>
+            <path d="M92 64 L190 62 L196 74 L88 76 Z" fill="url(#hubGold)" opacity=".92"/>
+            <path d="M214 80 q4 14 0 26" fill="none" stroke="#c9a227" stroke-width="2.4"/>
+            <path d="M214 104 l3.4 8.4 9 .8 -6.9 5.9 2.2 8.8 -7.7 -4.9
+                     -7.7 4.9 2.2 -8.8 -6.9 -5.9 9 -.8 Z" fill="url(#hubGold)"
+              stroke="#8a5f0c" stroke-width="1.3" stroke-linejoin="round"/>
           </g>
           <g id="owlCrown" class="hidden">
-            <path d="M72 42 L66 10 L90 30 L110 4 L130 30 L154 10 L148 42 Z" fill="#e8b93d" stroke="#a8760e" stroke-width="3" stroke-linejoin="round"/>
-            <circle cx="110" cy="36" r="6.5" fill="#b3352c"/><circle cx="85" cy="38" r="5" fill="#3a7ca8"/><circle cx="135" cy="38" r="5" fill="#2e7d5b"/>
-            <circle cx="66" cy="10" r="4" fill="#ffe9a8"/><circle cx="110" cy="4" r="4.4" fill="#ffe9a8"/><circle cx="154" cy="10" r="4" fill="#ffe9a8"/>
+            <path d="M92 52 L84 14 L114 38 L140 8 L166 38 L196 14 L188 52 Z"
+              fill="url(#hubGold)" stroke="#a8760e" stroke-width="3.4" stroke-linejoin="round"/>
+            <circle cx="140" cy="44" r="7.5" fill="#b3352c"/>
+            <circle cx="110" cy="46" r="5.6" fill="#3a7ca8"/>
+            <circle cx="170" cy="46" r="5.6" fill="#2e7d5b"/>
+            <circle cx="84" cy="14" r="4.6" fill="#ffe9a8"/>
+            <circle cx="140" cy="8" r="5" fill="#ffe9a8"/>
+            <circle cx="196" cy="14" r="4.6" fill="#ffe9a8"/>
           </g>
           <g id="owlHood" class="hidden">
-            <path d="M55 86 Q46 14 110 10 Q174 14 165 86 Q152 42 110 40 Q68 42 55 86 Z" fill="#4a5a6e"/>
-            <path d="M60 82 Q72 42 110 40 Q148 42 160 82 L151 87 Q142 53 110 51 Q78 53 69 87 Z" fill="#39485c"/>
-            <path d="M110 12 Q128 -2 146 5 Q130 14 122 26 Z" fill="#5d7189"/>
-            <path d="M72 30 Q90 18 110 18" stroke="#9fb4c8" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M68 108 Q58 22 140 16 Q222 22 212 108 Q196 52 140 50 Q84 52 68 108 Z" fill="#4a5a6e"/>
+            <path d="M74 102 Q88 52 140 50 Q192 52 206 102 L195 108 Q184 64 140 62 Q96 64 85 108 Z" fill="#39485c"/>
+            <path d="M140 18 Q162 2 184 10 Q164 20 154 34 Z" fill="#5d7189"/>
+            <path d="M92 38 Q114 24 140 24" stroke="#9fb4c8" stroke-opacity=".6"
+              stroke-width="3.4" fill="none" stroke-linecap="round"/>
           </g>
-          <path d="M86 202 l-7 11 M95 204 l0 11 M104 202 l7 11" stroke="#e8a33d" stroke-width="5" stroke-linecap="round" fill="none"/>
-          <path d="M116 202 l-7 11 M125 204 l0 11 M134 202 l7 11" stroke="#e8a33d" stroke-width="5" stroke-linecap="round" fill="none"/>
         </svg>
         <div class="swatches" id="swatches"></div>
         <div class="toggleRow">
@@ -5058,36 +5168,97 @@ var featherShapeGeo=(function(){
   s.bezierCurveTo(-0.31,0.42,-0.25,0.1,0,0);
   return new THREE.ShapeGeometry(s,10);
 })();
+/* Wings A shingle shading for the flat feather shapes: dark
+   quill, body-colour middle, pale band near the tip, dark
+   edges so every overlapping feather reads on its own. The
+   cream tip itself is a separate cap mesh (wingTipMat) so it
+   stays cream whatever colour the owl is. UVs of the feather
+   shape are its XY coords, hence the repeat/offset. */
+var wingShingleTex=(function(){
+  var cv=document.createElement("canvas");cv.width=128;cv.height=256;
+  var c=cv.getContext("2d");
+  var grad=c.createLinearGradient(0,0,0,256);
+  grad.addColorStop(0,"#ececec");grad.addColorStop(0.2,"#c4c4c4");
+  grad.addColorStop(0.55,"#9c9c9c");grad.addColorStop(1,"#5e5e5e");
+  c.fillStyle=grad;c.fillRect(0,0,128,256);
+  c.strokeStyle="rgba(40,40,40,.4)";c.lineWidth=2;
+  for(var i=0;i<12;i++){
+    var y=26+i*19;
+    c.beginPath();c.moveTo(64,y);c.lineTo(10,y+30);c.stroke();
+    c.beginPath();c.moveTo(64,y);c.lineTo(118,y+30);c.stroke();
+  }
+  var edge=c.createLinearGradient(0,0,128,0);
+  edge.addColorStop(0,"rgba(20,20,20,.55)");
+  edge.addColorStop(0.16,"rgba(20,20,20,0)");
+  edge.addColorStop(0.84,"rgba(20,20,20,0)");
+  edge.addColorStop(1,"rgba(20,20,20,.55)");
+  c.fillStyle=edge;c.fillRect(0,0,128,256);
+  c.strokeStyle="rgba(30,30,30,.65)";c.lineWidth=5;
+  c.beginPath();c.moveTo(64,4);c.lineTo(64,252);c.stroke();
+  var t=new THREE.CanvasTexture(cv);
+  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+  t.repeat.set(1/0.62,1);t.offset.set(0.5,0);
+  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=MAX_ANISO;
+  return t;
+})();
+var wingShingleMat=new THREE.MeshBasicMaterial({map:wingShingleTex,
+  color:0x7189a3,side:THREE.DoubleSide,fog:false});
+var wingShingleDarkMat=new THREE.MeshBasicMaterial({map:wingShingleTex,
+  color:0x4f657c,side:THREE.DoubleSide,fog:false});
+var wingTipMat=new THREE.MeshBasicMaterial({color:0xf4ecd8,
+  side:THREE.DoubleSide,fog:false});
+/* pale tip cap: the top slice of the feather silhouette */
+var featherTipGeo=(function(){
+  var s=new THREE.Shape();
+  s.moveTo(-0.252,0.72);
+  s.bezierCurveTo(-0.23,0.88,-0.13,0.985,0,1);
+  s.bezierCurveTo(0.13,0.985,0.23,0.88,0.252,0.72);
+  s.quadraticCurveTo(0,0.845,-0.252,0.72);
+  return new THREE.ShapeGeometry(s,10);
+})();
+function shingleFeather(mat){
+  var f=new THREE.Mesh(featherShapeGeo,mat);
+  var tip=new THREE.Mesh(featherTipGeo,wingTipMat);
+  tip.position.z=0.0035;f.add(tip);
+  return f;
+}
 function makeWing(side){
   var g=new THREE.Group();
-  /* short, deep-chorded owl wing: rounded tip, scalloped
-     trailing edge of overlapping feathers, no membrane */
+  /* Wings A: broad rounded owl wing built only from large
+     overlapping shingle feathers with pale tips — long
+     primaries fanning to a rounded tip, then covert rows
+     shingled over their roots like roof tiles. No membrane,
+     no bat points. A dark under-shape fills any gaps. */
   var shape=new THREE.Shape();
-  shape.moveTo(0,0.02);
-  shape.bezierCurveTo(side*0.18,0.1,side*0.34,0.06,side*0.4,-0.08);
-  shape.bezierCurveTo(side*0.43,-0.17,side*0.38,-0.24,side*0.3,-0.23);
-  shape.bezierCurveTo(side*0.3,-0.3,side*0.2,-0.33,side*0.15,-0.28);
-  shape.bezierCurveTo(side*0.13,-0.34,side*0.04,-0.33,side*0.02,-0.26);
-  shape.bezierCurveTo(0,-0.16,0,-0.06,0,0.02);
-  var wing=new THREE.Mesh(new THREE.ShapeGeometry(shape,12),wingMat);
-  g.add(wing);
-  /* layered feathers: broad primaries fanning to the rounded
-     tip, shorter coverts scalloped along the leading edge */
-  for(var i=0;i<6;i++){
-    var pf=new THREE.Mesh(featherShapeGeo,
-      i%2?wingDarkMat:wingMat);
-    var plen=0.27+0.05*Math.sin(i/5*Math.PI);
-    pf.scale.set(0.55,plen,1);
-    pf.position.set(side*(0.07+i*0.048),-0.06-i*0.022,0.004+i*0.0012);
-    pf.rotation.z=-side*(2.2-i*0.2);g.add(pf);
+  shape.moveTo(0,0.06);
+  shape.bezierCurveTo(side*0.22,0.14,side*0.46,0.1,side*0.56,-0.04);
+  shape.bezierCurveTo(side*0.6,-0.16,side*0.5,-0.26,side*0.4,-0.25);
+  shape.bezierCurveTo(side*0.38,-0.34,side*0.24,-0.38,side*0.16,-0.31);
+  shape.bezierCurveTo(side*0.12,-0.38,side*0.02,-0.35,0,-0.24);
+  shape.bezierCurveTo(side*-0.02,-0.1,side*-0.02,0,0,0.06);
+  var wing=new THREE.Mesh(new THREE.ShapeGeometry(shape,12),wingDarkMat);
+  wing.position.z=-0.004;g.add(wing);
+  /* angle a: 0 = tip up, PI/2 = tip straight out, PI = down */
+  function row(count,a0,aStep,x0,xStep,y0,yStep,len0,lenStep,wid,mat,z){
+    for(var i=0;i<count;i++){
+      var f=shingleFeather(mat);
+      f.scale.set(wid,len0+i*lenStep,1);
+      f.position.set(side*(x0+i*xStep),y0+i*yStep,z+i*0.0011);
+      f.rotation.z=-side*(a0+i*aStep);
+      g.add(f);
+    }
   }
-  for(var j=0;j<5;j++){
-    var cf=new THREE.Mesh(featherShapeGeo,
-      j%2?wingMat:wingDarkMat);
-    cf.scale.set(0.48,0.17,1);
-    cf.position.set(side*(0.03+j*0.06),0.02-j*0.03,0.012+j*0.0012);
-    cf.rotation.z=-side*(1.95-j*0.17);g.add(cf);
-  }
+  /* primaries: longest at the rounded wingtip, fanning down
+     to the scalloped trailing edge */
+  row(7,1.02,0.235,0.34,-0.038,0.05,-0.02,0.37,-0.021,0.46,
+    wingShingleMat,0.002);
+  /* secondaries + two covert rows shingled over the roots */
+  row(6,1.32,0.22,0.27,-0.036,0.09,-0.016,0.28,-0.012,0.44,
+    wingShingleDarkMat,0.012);
+  row(6,1.52,0.2,0.21,-0.032,0.12,-0.012,0.21,-0.008,0.4,
+    wingShingleMat,0.022);
+  row(5,1.66,0.18,0.15,-0.028,0.14,-0.008,0.15,-0.006,0.36,
+    wingShingleDarkMat,0.032);
   var glove=new THREE.Group();
   var mitt=new THREE.Mesh(new THREE.SphereGeometry(0.085,14,12),
     new THREE.MeshBasicMaterial({color:0xb3352c,fog:false}));
@@ -5095,9 +5266,9 @@ function makeWing(side){
   var cuff=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.085,0.07,12),
     new THREE.MeshBasicMaterial({color:0xf3ead8,fog:false}));
   cuff.position.y=0.11;glove.add(cuff);
-  glove.position.set(side*0.37,-0.22,0.01);
+  glove.position.set(side*0.56,-0.1,0.04);
   glove.name="glove";glove.visible=false;g.add(glove);
-  g.scale.setScalar(0.72);
+  g.scale.setScalar(0.6);
   g.position.set(side*0.03,-0.37,-0.72);
   g.rotation.set(-0.6,side*-0.3,side*0.15);
   camera.add(g);
@@ -5154,48 +5325,57 @@ var owlFlapPhase=0,owlPose={amp:0,sweep:0.4,dihedral:-0.3,fan:0.7};
 function owlFeatherTexture(){
   var cv=document.createElement("canvas");cv.width=128;cv.height=256;
   var c=cv.getContext("2d");
-  /* feather silhouette: pale rounded tip (canvas top), narrow
-     darker quill at the bottom; barbs + shaft painted in */
+  /* Wings A shingle feather (canvas top = tip): a clearly
+     shaped broad petal with a pale cream tip band, blue-grey
+     body darkening to the quill, and a dark outline so every
+     overlapping feather separates from the one beneath it.
+     Greyscale — the chosen owl colour tints it, and a cream
+     tip-cap mesh keeps the tip truly pale. */
+  function silhouette(){
+    c.beginPath();
+    c.moveTo(64,3);
+    c.bezierCurveTo(96,6,118,44,116,104);
+    c.bezierCurveTo(114,168,94,226,64,253);
+    c.bezierCurveTo(34,226,14,168,12,104);
+    c.bezierCurveTo(10,44,32,6,64,3);
+    c.closePath();
+  }
   var grad=c.createLinearGradient(0,0,0,256);
-  grad.addColorStop(0,"#ffffff");grad.addColorStop(0.3,"#f2f2f2");
-  grad.addColorStop(0.72,"#cfcfcf");grad.addColorStop(1,"#ababab");
-  c.fillStyle=grad;
-  /* broad feather with a blunt, rounded pale tip */
-  c.beginPath();
-  c.moveTo(36,20);
-  c.quadraticCurveTo(64,0,92,20);
-  c.bezierCurveTo(114,52,118,112,104,168);
-  c.bezierCurveTo(94,220,76,246,64,252);
-  c.bezierCurveTo(52,246,34,220,24,168);
-  c.bezierCurveTo(10,112,14,52,36,20);
-  c.fill();
-  c.save();c.clip();
-  c.strokeStyle="rgba(70,70,70,.34)";c.lineWidth=2;
-  for(var i=0;i<15;i++){
-    var y=18+i*15;
-    c.beginPath();c.moveTo(64,y);c.lineTo(16,y+34);c.stroke();
-    c.beginPath();c.moveTo(64,y);c.lineTo(112,y+34);c.stroke();
+  grad.addColorStop(0,"#ffffff");
+  grad.addColorStop(0.16,"#f6f1e2");
+  grad.addColorStop(0.22,"#c8c8c8");
+  grad.addColorStop(0.55,"#a8a8a8");
+  grad.addColorStop(1,"#6e6e6e");
+  silhouette();c.fillStyle=grad;c.fill();
+  c.save();silhouette();c.clip();
+  /* soft sheen down the middle, shade at the edges */
+  var sheen=c.createLinearGradient(0,0,128,0);
+  sheen.addColorStop(0,"rgba(25,25,25,.5)");
+  sheen.addColorStop(0.28,"rgba(25,25,25,0)");
+  sheen.addColorStop(0.5,"rgba(255,255,255,.22)");
+  sheen.addColorStop(0.74,"rgba(25,25,25,0)");
+  sheen.addColorStop(1,"rgba(25,25,25,.5)");
+  c.fillStyle=sheen;c.fillRect(0,0,128,256);
+  /* barbs slanting toward the tip */
+  c.strokeStyle="rgba(45,45,45,.32)";c.lineWidth=2;
+  for(var i=0;i<13;i++){
+    var y=52+i*15;
+    c.beginPath();c.moveTo(64,y);c.lineTo(14,y+32);c.stroke();
+    c.beginPath();c.moveTo(64,y);c.lineTo(114,y+32);c.stroke();
   }
-  c.strokeStyle="rgba(255,255,255,.5)";c.lineWidth=1.4;
-  for(var j=0;j<15;j++){
-    var y2=26+j*15;
-    c.beginPath();c.moveTo(64,y2);c.lineTo(24,y2+30);c.stroke();
-    c.beginPath();c.moveTo(64,y2);c.lineTo(104,y2+30);c.stroke();
+  c.strokeStyle="rgba(255,255,255,.28)";c.lineWidth=1.3;
+  for(var j=0;j<13;j++){
+    var y2=60+j*15;
+    c.beginPath();c.moveTo(64,y2);c.lineTo(24,y2+28);c.stroke();
+    c.beginPath();c.moveTo(64,y2);c.lineTo(104,y2+28);c.stroke();
   }
-  c.fillStyle="rgba(255,255,255,.75)";
-  c.beginPath();c.ellipse(64,16,34,20,0,0,Math.PI*2);c.fill();
-  c.fillStyle="rgba(90,90,90,.16)";c.fillRect(0,42,128,16);
-  c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=5;
-  c.beginPath();
-  c.moveTo(38,20);
-  c.quadraticCurveTo(64,4,90,20);
-  c.bezierCurveTo(110,54,114,112,103,166);
-  c.moveTo(38,20);
-  c.bezierCurveTo(18,54,14,112,25,166);
-  c.stroke();
+  /* shadow line where the pale tip band begins */
+  c.fillStyle="rgba(40,40,40,.38)";c.fillRect(0,50,128,5);
   c.restore();
-  c.strokeStyle="rgba(245,240,225,.95)";c.lineWidth=4;
-  c.beginPath();c.moveTo(64,8);c.lineTo(64,254);c.stroke();
+  silhouette();
+  c.strokeStyle="rgba(18,26,38,.85)";c.lineWidth=5;c.stroke();
+  c.strokeStyle="rgba(35,35,35,.55)";c.lineWidth=3.4;
+  c.beginPath();c.moveTo(64,10);c.lineTo(64,250);c.stroke();
   var t=new THREE.CanvasTexture(cv);
   t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=MAX_ANISO;
   return t;
@@ -5268,13 +5448,25 @@ function buildFlightOwl(){
      flat; pivot rotation.y aims it, mesh rotation.x flexes it */
   var featherGeo=new THREE.PlaneGeometry(1,1);
   featherGeo.translate(0,0.5,0);featherGeo.rotateX(-Math.PI/2);
+  /* cream tip cap: same plane, UVs cropped to the tip band of
+     the feather texture so its silhouette matches exactly */
+  var featherTipGeo3=new THREE.PlaneGeometry(1,1);
+  featherTipGeo3.translate(0,0.5,0);featherTipGeo3.rotateX(-Math.PI/2);
+  (function(){
+    var uv=featherTipGeo3.attributes.uv;
+    for(var i=0;i<uv.count;i++)uv.setY(i,0.79+0.21*uv.getY(i));
+  })();
   var flexFeathers=[]; /* {mesh,row,base} for flap flex lag */
   function feather(parent,x,y,z,dirY,len,wid,mat,row,baseFlex){
     var pivot=new THREE.Group();
     pivot.position.set(x,y,z);pivot.rotation.y=dirY;
     var m=new THREE.Mesh(featherGeo,mat);
-    m.scale.set(wid,len,1);
+    /* geometry extends -Z: width scales X, length scales Z */
+    m.scale.set(wid,1,len);
     m.rotation.x=baseFlex||0;
+    var tip=new THREE.Mesh(featherTipGeo3,M.featherPale);
+    tip.scale.set(0.97,1,0.21);tip.position.set(0,0.004,-0.79);
+    m.add(tip);
     pivot.add(m);parent.add(pivot);
     flexFeathers.push({mesh:m,row:row||0,base:baseFlex||0});
     return pivot;
@@ -5314,9 +5506,14 @@ function buildFlightOwl(){
   ball(headG,M.disc,0,-0.2,-0.36,0.2,0.21,0.13);
   ball(headG,M.belly,0,0.24,-0.34,0.15,0.13,0.11); /* brow heart top */
   [-1,1].forEach(function(side){
-    var eye=ball(headG,M.eye,side*0.18,0.06,-0.47,0.12,0.13,0.08,true);
+    /* huge round eye with a gold ring, like the front photo */
+    var ring=new THREE.Mesh(
+      new THREE.TorusGeometry(0.145,0.028,10,28),M.gold);
+    ring.position.set(side*0.19,0.06,-0.48);
+    ring.rotation.y=side*0.18;headG.add(ring);
+    var eye=ball(headG,M.eye,side*0.19,0.06,-0.47,0.135,0.14,0.08,true);
     eye.rotation.y=side*0.22;
-    ball(headG,M.eyeShine,side*0.145,0.13,-0.54,0.036,0.036,0.02,true);
+    ball(headG,M.eyeShine,side*0.15,0.14,-0.545,0.04,0.04,0.02,true);
     ball(headG,M.goldGlow,side*0.23,0,-0.52,0.018,0.018,0.012,true);
     /* soft brow ridge */
     var brow=ball(headG,M.dark,side*0.19,0.24,-0.4,0.17,0.055,0.09,true);
@@ -5333,7 +5530,7 @@ function buildFlightOwl(){
     var tuft3=ball(headG,M.featherPale,side*0.45,0.34,0.02,0.1,0.14,0.09,true);
     tuft3.rotation.z=side*-0.7;
   });
-  var beak=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.22,10),M.beak);
+  var beak=new THREE.Mesh(new THREE.ConeGeometry(0.075,0.18,10),M.gold);
   beak.position.set(0,-0.12,-0.52);beak.rotation.x=-Math.PI/2-0.5;
   headG.add(beak);
   /* ---- wings: short, broad owl wings. Deep chord, rounded
@@ -5341,40 +5538,48 @@ function buildFlightOwl(){
      trailing edge — nothing long, pointy or membranous. ---- */
   function buildWingOwl(side){
     var wing=new THREE.Group();
-    wing.position.set(side*0.4,0.22,-0.02);
+    wing.position.set(side*0.38,0.24,-0.04);
+    wing.scale.setScalar(1.18);
     owl.add(wing);
-    /* shoulder fluff + thick leading-edge arm */
-    ball(wing,M.body,side*0.12,0.02,0.02,0.37,0.25,0.45);
-    ball(wing,M.dark,side*0.38,0.04,-0.14,0.43,0.16,0.35);
+    /* shoulder fluff + thick leading-edge arm, flattened so the
+       shingle rows sit proud of it */
+    var shoulder=ball(wing,M.body,side*0.14,0.03,-0.06,0.4,0.24,0.46);
+    shoulder.rotation.y=side*-0.3;
+    var arm=ball(wing,M.dark,side*0.52,0.05,-0.24,0.52,0.15,0.3);
+    arm.rotation.y=side*-0.42;
     var i;
-    /* primaries: broad and short, fanning to a rounded tip,
-       pale-tipped feathers alternating so the fan reads */
-    for(i=0;i<7;i++){
-      var t=i/6;
-      feather(wing,side*(0.3+t*0.28),-0.02-t*0.015,-0.18+t*0.3,
-        -side*(1.5+t*0.78),0.7-0.1*Math.abs(t-0.4),0.47,
-        i%2?M.feather:M.featherPale,2+t*1.6,0.03);
+    /* Wings A: broad wings spread wide, built from many large
+       overlapping shingle feathers with pale tips. Angle a:
+       feather direction (side*sin a, -cos a) in the wing plane
+       — a=PI/2 straight out, a>PI/2 out-and-back. Rows from
+       the trailing edge up: primaries and secondaries first,
+       then covert rows shingled over their roots. */
+    function row(count,x0,x1,z0,z1,a0,a1,len0,len1,wid,mat,y,flex0){
+      for(var k=0;k<count;k++){
+        var t=count===1?0:k/(count-1);
+        feather(wing,side*(x0+(x1-x0)*t),y,z0+(z1-z0)*t,
+          -side*(a0+(a1-a0)*t),len0+(len1-len0)*t,wid,mat,
+          flex0+t*1.2,0.02);
+      }
     }
-    /* secondaries: deep scalloped fan along the trailing edge */
-    for(i=0;i<6;i++){
-      var s=i/5;
-      feather(wing,side*(0.08+s*0.42),0.015,0.04+s*0.08,
-        -side*(2.0+s*0.5),0.68-0.12*s,0.49,
-        i%2?M.featherDark:M.feather,1.2+s,0.05);
-    }
-    /* coverts: two broad scalloped rows over the roots */
-    for(i=0;i<6;i++){
-      var u=i/5;
-      feather(wing,side*(0.04+u*0.5),0.07,-0.16+u*0.2,
-        -side*(1.8+u*0.55),0.47,0.41,
-        i%2?M.feather:M.featherDark,0.7+u*0.7,0.1);
-      feather(wing,side*(0.0+u*0.42),0.12,-0.22+u*0.16,
-        -side*(1.65+u*0.5),0.35,0.37,
-        i%2?M.featherPale:M.feather,0.4+u*0.5,0.16);
-    }
+    /* primaries: long fan to a broad rounded wingtip */
+    row(8,0.66,1.02,-0.42,0.22,1.12,2.28,0.98,0.86,0.36,
+      M.feather,0,2.4);
+    /* secondaries: deep scalloped trailing edge to the body */
+    row(7,0.1,0.68,0.1,0.2,2.42,2.72,0.8,0.66,0.42,
+      M.featherDark,0.014,1.7);
+    /* greater coverts shingled over the flight-feather roots */
+    row(8,0.12,0.94,-0.2,0.02,1.98,2.42,0.6,0.56,0.4,
+      M.feather,0.05,1.1);
+    /* median coverts */
+    row(8,0.1,0.84,-0.32,-0.12,1.8,2.18,0.46,0.42,0.37,
+      M.featherDark,0.09,0.7);
+    /* lesser coverts: small scallops along the leading edge */
+    row(7,0.08,0.72,-0.4,-0.24,1.62,1.96,0.34,0.3,0.33,
+      M.feather,0.13,0.4);
     /* glove mitten at the wingtip (cosmetic) */
     var glove=new THREE.Group();
-    glove.position.set(side*1.0,-0.03,0.26);
+    glove.position.set(side*1.62,-0.02,0.34);
     var mitt=ball(glove,M.glove,0,0,0,0.17,0.2,0.15,true);
     mitt.rotation.z=side*0.4;
     ball(glove,M.glove,side*-0.1,0.1,-0.06,0.08,0.11,0.08,true);
@@ -5393,14 +5598,15 @@ function buildFlightOwl(){
   for(var ti=0;ti<7;ti++){
     var tt=(ti-3)/3;
     var piv=feather(tailG,tt*0.14,Math.abs(tt)*-0.015,0,
-      Math.PI+tt*0.62,0.58-Math.abs(tt)*0.1,0.39,
-      ti%2?M.featherDark:M.featherPale,1.6,-0.1);
+      Math.PI+tt*0.62,0.62-Math.abs(tt)*0.1,0.42,
+      ti%2?M.featherDark:M.feather,1.6,-0.1);
     tailPivots.push({pivot:piv,spread:tt*0.62});
   }
   ball(tailG,M.dark,0,0.06,-0.08,0.37,0.18,0.27);
-  /* ---- feet: fluffy legs, orange toes trailing ---- */
+  /* ---- feet: fluffy legs, gold toes ---- */
+  var legGroups=[];
   [-1,1].forEach(function(side){
-    var leg=new THREE.Group();
+    var leg=new THREE.Group();legGroups.push(leg);
     leg.position.set(side*0.22,-0.52,0.24);owl.add(leg);
     ball(leg,M.belly,0,0.06,-0.04,0.15,0.2,0.18,true);
     for(var toe=-1;toe<=1;toe++){
@@ -5431,6 +5637,13 @@ function buildFlightOwl(){
     var tip=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.5,14),M.hat);
     tip.position.set(0.17,0.98,0);tip.rotation.z=-0.85;g.add(tip);
     ball(g,M.goldGlow,0.36,1.1,0,0.055,0.055,0.055,true);
+    /* big gold star on the cone + one hanging from the brim */
+    var star=new THREE.Mesh(new THREE.OctahedronGeometry(0.11),M.gold);
+    star.scale.set(1,1.35,0.32);star.position.set(0.1,0.62,-0.35);
+    star.rotation.z=0.2;g.add(star);
+    var hang=new THREE.Mesh(new THREE.OctahedronGeometry(0.085),M.gold);
+    hang.scale.set(1,1.35,0.32);hang.position.set(0.62,-0.22,-0.18);
+    g.add(hang);
     var band=new THREE.Mesh(
       new THREE.CylinderGeometry(0.45,0.48,0.17,20,1,true),M.gold);
     band.position.y=0.14;g.add(band);
@@ -5490,7 +5703,7 @@ function buildFlightOwl(){
   scene.add(owl);
   flightOwl=owl;
   flightOwlParts={body:bodyG,head:headG,wingL:wingLOwl,wingR:wingROwl,
-    tail:tailG,tailPivots:tailPivots,flex:flexFeathers,
+    tail:tailG,tailPivots:tailPivots,flex:flexFeathers,legs:legGroups,
     hats:hatGroups};
   syncFlightOwlCosmetics();
   return owl;
@@ -5500,19 +5713,19 @@ function syncFlightOwlCosmetics(){
   var c=owlColors[owlChoice.color],M=flightOwlMats;
   var body=new THREE.Color(c.body),dark=new THREE.Color(c.dark),
       belly=new THREE.Color(c.belly),white=new THREE.Color(0xffffff);
-  M.body.color.copy(body).lerp(white,0.1);
+  M.body.color.copy(body);
   M.dark.color.copy(dark).lerp(white,0.08);
   M.belly.color.copy(belly).lerp(white,0.08);
   /* gradient feathers: chosen colour lifted well toward
      moonlight with pale tips, so the owl never reads as a
      dark bat silhouette against the night sky */
-  M.feather.color.copy(body).lerp(white,0.27);
-  M.featherDark.color.copy(dark).lerp(white,0.18);
-  M.featherPale.color.copy(belly).lerp(body,0.32).lerp(white,0.1);
+  M.feather.color.copy(dark).lerp(body,0.45);
+  M.featherDark.color.copy(dark).multiplyScalar(0.92);
+  M.featherPale.color.copy(belly).lerp(white,0.16);
   /* gentle self-sheen so the owl reads beautiful from behind
      at night, whatever colour was chosen */
-  [["body",0.22],["dark",0.18],["belly",0.16],["feather",0.22],
-   ["featherDark",0.16],["featherPale",0.18]].forEach(function(pair){
+  [["body",0.1],["dark",0.08],["belly",0.08],["feather",0.07],
+   ["featherDark",0.05],["featherPale",0.1]].forEach(function(pair){
     M[pair[0]].emissive.copy(M[pair[0]].color)
       .multiplyScalar(pair[1]);
   });
@@ -5580,9 +5793,9 @@ function updateFlightOwl(dt,t,input){
     (flightFlapHeld||keys[" "]||F.flapAnim>0.25);
   var ampT=!F.launched?0:
     tuck>0.5?0.08:glide>0.5?0.05:flapping?1:0.42;
-  var sweepT=!F.launched?0.5:tuck>0.5?0.62:glide>0.5?-0.12:0.05;
-  var dihT=!F.launched?-0.5:tuck>0.5?-0.38:glide>0.5?0.16:0.02;
-  var fanT=!F.launched?0.45:tuck>0.5?0.35:glide>0.5?1.15:0.8;
+  var sweepT=!F.launched?0.85:tuck>0.5?0.62:glide>0.5?-0.14:0.02;
+  var dihT=!F.launched?-0.92:tuck>0.5?-0.18:glide>0.5?0.32:0.18;
+  var fanT=!F.launched?0.3:tuck>0.5?0.35:glide>0.5?1.15:0.85;
   var k=clamp(dt*5,0,1);
   owlPose.amp=lerp(owlPose.amp,ampT,k);
   owlPose.sweep=lerp(owlPose.sweep,sweepT,k);
@@ -5617,6 +5830,8 @@ function updateFlightOwl(dt,t,input){
   P.tailPivots.forEach(function(tp){
     tp.pivot.rotation.y=Math.PI+tp.spread*owlPose.fan;
   });
+  P.legs.forEach(function(leg){
+    leg.rotation.x=lerp(leg.rotation.x,F.launched?0:0.62,k)});
   P.head.rotation.y=clamp(-F.bank*0.4,-0.4,0.4);
   P.head.rotation.x=F.launched?clamp(-flightPitchVis*0.35,-0.2,0.2):-0.18;
   P.body.rotation.x=Math.sin(owlFlapPhase-0.9)*0.05*owlPose.amp;
@@ -6345,10 +6560,10 @@ function applyModeScene(){
   var far=flight?780:80;
   if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
   /* phone wings spread wider in flight, feather-textured there */
-  wingL.scale.setScalar(flight?0.9:0.72);
-  wingR.scale.setScalar(flight?0.9:0.72);
-  wingL.position.x=flight?-0.16:0.03;
-  wingR.position.x=flight?0.16:0.03;
+  wingL.scale.setScalar(flight?0.78:0.6);
+  wingR.scale.setScalar(flight?0.78:0.6);
+  wingL.position.x=flight?-0.13:0.03;
+  wingR.position.x=flight?0.13:0.03;
   setWingFlightMaterials(flight);
   /* cool moonlight in flight, warm face light in the maze;
      the pooled glow light rides the next feather (warm) */
@@ -6952,10 +7167,10 @@ function updateFlight(dt,t){
       var sweep=Math.sin(Math.min(1,F.flapAnim)*Math.PI)*0.85;
       wingL.rotation.z=-(spread-sweep+F.bank*0.35);
       wingR.rotation.z=(spread-sweep-F.bank*0.35);
-      wingL.position.y=-0.4+input.glide*0.07-sweep*0.13;
-      wingR.position.y=-0.4+input.glide*0.07-sweep*0.13;
-      wingL.position.x=-0.16-input.glide*0.1+input.tuck*0.06;
-      wingR.position.x=0.16+input.glide*0.1-input.tuck*0.06;
+      wingL.position.y=-0.33+input.glide*0.07-sweep*0.13;
+      wingR.position.y=-0.33+input.glide*0.07-sweep*0.13;
+      wingL.position.x=-0.13-input.glide*0.1+input.tuck*0.06;
+      wingR.position.x=0.13+input.glide*0.1-input.tuck*0.06;
     }
   }
 
@@ -7022,11 +7237,92 @@ function buildSwatches(){
     swWrap.appendChild(b);
   });
 }
+/* ---- hub owl: detailed front-facing preview, wings folded
+   down at the sides like the perch photo. The shingle feathers,
+   tail fan and belly marks are generated here so they always
+   wear the chosen colour; gradients carry the shading and the
+   pale feather tips. ---- */
+function hubShade(hex,amt){ /* amt -1..1: toward black / white */
+  var n=parseInt(hex.slice(1),16),
+      r=(n>>16)&255,g=(n>>8)&255,b=n&255,t=amt<0?0:255,
+      k=Math.abs(amt);
+  function ch(v){return Math.round(v+(t-v)*k)}
+  return "rgb("+ch(r)+","+ch(g)+","+ch(b)+")";
+}
+function hubFeather(cx,topY,len,wid,tilt,grad){
+  var d="M"+cx+" "+topY+
+    " C"+(cx-wid)+" "+(topY+len*0.28)+" "+(cx-wid*0.94)+" "+
+      (topY+len*0.72)+" "+cx+" "+(topY+len)+
+    " C"+(cx+wid*0.94)+" "+(topY+len*0.72)+" "+(cx+wid)+" "+
+      (topY+len*0.28)+" "+cx+" "+topY+" Z";
+  return '<path d="'+d+'" fill="url(#'+grad+')" '+
+    'stroke="rgba(16,26,40,.5)" stroke-width="1.7" '+
+    'transform="rotate('+tilt+" "+cx+" "+topY+')"/>'+
+    '<path d="M'+cx+" "+(topY+6)+" L"+cx+" "+(topY+len*0.8)+'" '+
+    'stroke="rgba(16,26,40,.28)" stroke-width="1.6" fill="none" '+
+    'transform="rotate('+tilt+" "+cx+" "+topY+')"/>';
+}
+function buildHubOwl(c){
+  function stops(cls,cols){
+    var els=document.querySelectorAll("."+cls);
+    for(var i=0;i<els.length&&i<cols.length;i++)
+      els[i].setAttribute("stop-color",cols[i]);
+  }
+  stops("hubBody",[hubShade(c.body,0.38),c.body,hubShade(c.body,-0.34)]);
+  stops("hubDark",[hubShade(c.dark,0.22),hubShade(c.dark,-0.3)]);
+  stops("hubBelly",[hubShade(c.belly,0.55),c.belly,hubShade(c.belly,-0.22)]);
+  var pale=hubShade(c.belly,0.25),pale2=hubShade(c.belly,-0.08);
+  stops("hubFeather",[c.dark,c.body,hubShade(c.body,0.3),pale,pale2]);
+  stops("hubFeatherD",[hubShade(c.dark,-0.25),hubShade(c.dark,0.18),
+    hubShade(c.body,0.12),pale,pale2]);
+  /* tail fan peeking below the branch */
+  var tail="";
+  for(var ti=0;ti<7;ti++){
+    var tt=ti-3;
+    tail+=hubFeather(140+tt*17,252,58-Math.abs(tt)*6,16,tt*8,
+      ti%2?"hubFeather":"hubFeatherDark");
+  }
+  $("hubTail").innerHTML=tail;
+  /* wings down: long primaries underneath, then shingle rows
+     of coverts overlapping toward the shoulder */
+  [-1,1].forEach(function(side){
+    var rows=[
+      /* off, topY, len, wid, count, step, grad */
+      [54,146,120,20,5,15,"hubFeatherDark"],
+      [52,130,98,19,5,14,"hubFeather"],
+      [50,116,74,18,5,13,"hubFeatherDark"],
+      [48,104,54,17,4,13,"hubFeather"]];
+    var html="";
+    rows.forEach(function(row,ri){
+      for(var i=0;i<row[4];i++){
+        var cx=140+side*(row[0]+i*row[5]);
+        var len=row[2]-Math.abs(i-(row[4]-1)/2)*5;
+        html+=hubFeather(cx,row[1]+i*2.5,len,row[3],
+          side*(3+i*3.2),row[6]);
+      }
+    });
+    /* fluffy shoulder cap over the feather roots */
+    html+='<ellipse cx="'+(140+side*70)+'" cy="120" rx="40" ry="28" '+
+      'fill="url(#hubDark)" transform="rotate('+(side*26)+" "+
+      (140+side*70)+' 120)"/>';
+    html+='<ellipse cx="'+(140+side*58)+'" cy="112" rx="24" ry="15" '+
+      'fill="#ffffff" opacity=".14" transform="rotate('+(side*26)+" "+
+      (140+side*58)+' 112)"/>';
+    $(side<0?"hubWingL":"hubWingR").innerHTML=html;
+  });
+  /* gold diamond marks on the cream belly, like the photo */
+  var marks="";
+  [[-26,182],[0,176],[26,182],[-36,204],[-12,200],[12,200],[36,204],
+   [-26,226],[0,222],[26,226],[-14,246],[14,246]].forEach(function(p){
+    marks+='<path d="M'+(140+p[0])+" "+(p[1]-7)+" L"+(140+p[0]+5)+" "+p[1]+
+      " L"+(140+p[0])+" "+(p[1]+7)+" L"+(140+p[0]-5)+" "+p[1]+
+      ' Z" fill="#c9a227" opacity=".45"/>';
+  });
+  $("hubBellyMarks").innerHTML=marks;
+}
 function applyOwl(){
   var c=owlColors[owlChoice.color];
-  ["owlBody","owlHead"].forEach(function(id){$(id).setAttribute("fill",c.body)});
-  ["owlWingL","owlWingR","owlEarL","owlEarR","owlTail"].forEach(function(id){$(id).setAttribute("fill",c.dark)});
-  $("owlBelly").setAttribute("fill",c.belly);
+  buildHubOwl(c);
   owlChoice.hat=owlChoice.hatType!=="none";
   $("owlHat").classList.toggle("hidden",owlChoice.hatType!=="wizard");
   $("owlCrown").classList.toggle("hidden",owlChoice.hatType!=="crown");
@@ -7035,6 +7331,9 @@ function applyOwl(){
   buildSwatches();
   wingMat.color.set(c.body);wingDarkMat.color.set(c.dark);
   wingMatFlight.color.set(c.body);wingDarkMatFlight.color.set(c.dark);
+  wingShingleMat.color.set(c.body).lerp(new THREE.Color(c.dark),0.35);
+  wingShingleDarkMat.color.set(c.dark);
+  wingTipMat.color.set(c.belly);
   [wingL,wingR].forEach(function(w){
     var g=w.getObjectByName("glove");if(g)g.visible=owlChoice.gloves;
   });
@@ -7871,27 +8170,27 @@ function makeControllerWing(){
   shape.bezierCurveTo(0.19,0.39,0.14,0.36,0.1,0.32);
   shape.bezierCurveTo(0.11,0.25,0.05,0.19,0.02,0.12);
   shape.bezierCurveTo(0.0,0.06,0,0.03,0,0);
-  var wing=new THREE.Mesh(new THREE.ShapeGeometry(shape,10),wingMat);
-  wing.position.set(0.02,0.005,0.03);
+  /* slim dark under-shape only to fill gaps between feathers */
+  var wing=new THREE.Mesh(new THREE.ShapeGeometry(shape,10),wingDarkMat);
+  wing.scale.set(0.85,0.9,1);
+  wing.position.set(0.02,-0.012,0.03);
   wing.rotation.set(Math.PI/2+0.22,0,-0.18);
   g.add(wing);
-  /* covert layer: shorter, darker, sits on top of the blade root */
-  var covert=new THREE.Mesh(new THREE.ShapeGeometry(shape,8),wingDarkMat);
-  covert.scale.set(0.72,0.62,1);
-  covert.position.set(0.015,0.022,0.05);
-  covert.rotation.set(Math.PI/2+0.22,0,-0.18);
-  g.add(covert);
-  /* primary feathers: layered fan at the trailing tip, same
-     feather silhouette as the phone wings and third-person owl */
-  for(var i=0;i<6;i++){
-    var len=0.3+0.05*Math.sin(i/5*Math.PI);
-    var f=new THREE.Mesh(featherShapeGeo,
-      i%2?wingDarkMat:wingMat);
-    f.scale.set(0.24,len,1);
-    f.position.set(0.05+i*0.04,-0.045-i*0.007,0.4);
-    f.rotation.set(Math.PI/2+0.24,0,-0.4+i*0.17); /* fans tip outward */
-    g.add(f);
+  /* Wings A shingles, same as every other view: long primaries
+     fanning at the trailing tip, covert rows overlapping their
+     roots, every feather pale-tipped */
+  function crow(count,len,wid,mat,y,z,fan0,fanStep){
+    for(var i=0;i<count;i++){
+      var f=shingleFeather(mat);
+      f.scale.set(wid,len-0.012*i,1);
+      f.position.set(0.03+i*0.042,y-i*0.004,z);
+      f.rotation.set(Math.PI/2+0.24,0,fan0+i*fanStep);
+      g.add(f);
+    }
   }
+  crow(6,0.36,0.3,wingShingleMat,-0.03,0.34,-0.52,0.19);
+  crow(6,0.27,0.29,wingShingleDarkMat,-0.008,0.24,-0.44,0.17);
+  crow(5,0.19,0.27,wingShingleMat,0.014,0.15,-0.36,0.15);
   var glove=new THREE.Group();
   var mitt=new THREE.Mesh(new THREE.SphereGeometry(0.046,14,12),
     new THREE.MeshBasicMaterial({color:0xb3352c,fog:false}));
@@ -9711,8 +10010,8 @@ function updatePlayer(dt){
   /* wings flap gently, more when sprinting */
   var flap=Math.sin(player.bobPhase*1.6)*0.12*clamp(player.speedNow/3.4,0.12,1.3);
   wingL.rotation.z=-0.25-flap;wingR.rotation.z=0.25+flap;
-  wingL.position.y=-0.37+Math.sin(player.bobPhase*1.6)*0.02;
-  wingR.position.y=-0.37+Math.sin(player.bobPhase*1.6+0.4)*0.02;
+  wingL.position.y=-0.34+Math.sin(player.bobPhase*1.6)*0.02;
+  wingR.position.y=-0.34+Math.sin(player.bobPhase*1.6+0.4)*0.02;
   /* held flashlight: raises on toggle, bobs with your stride,
      sways when sprinting, lags a touch when you look around */
   flashRaise=lerp(flashRaise,flashOn?1:0,clamp(dt*7,0,1));
