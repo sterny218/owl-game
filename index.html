@@ -269,9 +269,9 @@
     <button class="gbtn" id="btnSprint">Sprint</button>
     <button class="gbtn" id="btnCrouch">Crouch quiet</button>
     <button class="gbtn hidden" id="btnView" aria-pressed="false">View: First</button>
-    <button class="gbtn hidden" id="btnFlap">FLAP</button>
+    <button class="gbtn hidden" id="btnFlap">Hold: FLAP ↑</button>
     <button class="gbtn hidden" id="btnGlide">Hold: Glide</button>
-    <button class="gbtn hidden" id="btnDive">Hold: Dive</button>
+    <button class="gbtn hidden" id="btnDive">Hold: Dive ↓</button>
   </div>
 </div>
 
@@ -544,7 +544,7 @@
         <div class="card howto">
           <h2>HOW TO PLAY</h2>
           <ul>
-            <li><b>Feather Flight (phone):</b> tap or hold <b>FLAP</b> (or Space) to climb and speed up. <b>Drag</b> to steer, left stick banks and climbs/dives, hold <b>Glide</b> to spread your wings and float, hold <b>Dive</b> to tuck and drop fast. Tap <b>View</b> (or press <b>V</b> / <b>C</b>) to switch between first-person and third-person — same controls either way; VR stays first-person. Follow the gold arrow and beacon to the next feather — each one boosts your speed. Land in the trees and you restart from the perch. <b>Levels:</b> Moonlit Pines (Easy) → Canyon (Medium, tighter + faster) → Storm Clouds (Hard, rain and wind gusts) → <b>Endless ∞</b>, where speed, tightness and wind keep rising and 3 missed feathers ends the run.</li>
+            <li><b>Feather Flight (phone):</b> <b>hold FLAP</b> (or Space) to climb steadily — tap for one flap. <b>Drag up/down</b> to pitch the owl up or down (drag sideways to steer), or push the left stick up/down / use W/S — the owl climbs and dives fast now. Hold <b>Glide</b> to spread your wings and float, hold <b>Dive</b> to tuck and drop fast. Every ring is reachable: pitch toward it early and hold FLAP for the high ones, Dive for the low ones. Tap <b>View</b> (or press <b>V</b> / <b>C</b>) to switch between first-person and third-person — same controls either way; VR stays first-person. Follow the gold arrow and beacon to the next feather — each one boosts your speed. Land in the trees and you restart from the perch. <b>Levels:</b> Moonlit Pines (Easy) → Canyon (Medium, tighter + faster) → Storm Clouds (Hard, rain and wind gusts) → <b>Endless ∞</b>, where speed, tightness and wind keep rising and 3 missed feathers ends the run.</li>
             <li><b>Maze Chase — Move</b> with the left stick, <b>drag</b> the right side to look. Desktop: WASD + mouse drag, Shift sprint, C crouch, E use, F flashlight.</li>
             <li><b>Noise is danger.</b> Walking is quiet and crouch-walking is nearly silent — but sprinting, shouting, and bumping walls spike the meter. <b>Hugging a wall will not save you</b> — if it heard you, it comes right to the wall and grabs you. Quiet behind a curtain is the hiding spot, not a wall.</li>
             <li><b>The Moth Owl is blind.</b> In its big white face, where eyes should be, are deep pitch-black holes — it only follows sound, so if you stay quiet it can pass right by you. Moths flutter around it; hear wings rustle and it is close. Your <b>flashlight</b> is safe — light means nothing to it. Use it in the dark halls.</li>
@@ -574,7 +574,7 @@
         <li><b>On Quest:</b> open this game's share link in the <b>Quest Browser</b>, pick your owl and enable the mic here first, then tap the big green <b>Enter VR</b> button at the top. If it says VR is blocked in this framed page, tap <b>Open full-page for VR</b>, then tap <b>Enter VR</b> on the page that opens. Your choices carry into the headset.</li>
         <li><b>Plant your long wings on the floor or walls and push</b> — Gorilla Tag style. Push one wing back, then the other, to run; push <b>both wings down</b> to hop; shove off a wall to turn a corner. Momentum carries you: lift your wings to glide, plant them to brake. You don't have to touch your real floor — reach low and it counts. <b>Gentle pushes are quiet, hard fast pushes are loud.</b> Too hard or too easy? Change <b>Push</b> strength below (also in the VR menu).</li>
         <li>Arm-swing and thumbstick movement are options too (toggle below). <b>Right stick</b> snap-turns · <b>right trigger</b> flashlight · <b>left trigger</b> use / draw on the door with the feather in your left wing. <b>X</b> crouch (or really crouch) · <b>Y</b> hold to shout · <b>B</b> pause menu. Point the right controller and pull the trigger to pick menu buttons — the laser is for menus, never for moving.</li>
-        <li><b>Feather Flight in VR:</b> your real wings fly you. <b>Flap both arms down</b> — bigger, faster downstrokes give more lift and speed. <b>Tilt your wings</b> (one lower than the other) or tilt your head to bank and turn. <b>Spread your wings wide and hold still to glide</b>; bring them in close and low to tuck and dive. Pick Feather Flight in the VR menu, then flap to launch from the perch.</li>
+        <li><b>Feather Flight in VR:</b> your real wings fly you. <b>Flap both arms down</b> — bigger, faster downstrokes give more lift and speed. <b>Tilt your wings</b> (one lower than the other) or tilt your head to bank and turn. <b>Look up to climb, look down to dive</b> — about 30° either way is full pitch, and flapping stacks lift on top. <b>Spread your wings wide and hold still to glide</b>; bring them in close and low to tuck and drop fast. Pick Feather Flight in the VR menu, then flap to launch from the perch.</li>
         <li>Your <b>real voice</b> is noise in VR too, and <b>slamming a wing down</b> spikes the meter on your left wrist. Volume only — nothing is recorded.</li>
       </ul>
       <div class="toggleRow">
@@ -2494,8 +2494,17 @@ doorGroup.traverse(function(o){o.matrixAutoUpdate=false;o.updateMatrix()});
    ================================================================ */
 /*FLIGHT-PHYSICS-BEGIN*/
 function fClamp(v,a,b){return v<a?a:(v>b?b:v)}
-var FLIGHT={cruise:11.5,glideSpeed:13.5,diveSpeed:18.5,maxSpeed:26,
-  minSpeed:7,sink:2.0,glideSink:0.65,diveSink:5.5,ceiling:58};
+/* Vertical control is deliberately strong and quick (Kasey,
+   Dec 31: rings felt impossible because the owl could not rise
+   or drop fast enough). Pitch alone climbs ~9.5 m/s or dives
+   ~13 m/s, holding FLAP adds a sustained climb on top, and the
+   Dive tuck drops ~10.5 m/s on its own. vy reaches a new target
+   in ~0.2s instead of floating toward it for ~0.6s. Ring heights
+   below are capped to what these rates cover between rings. */
+var FLIGHT={cruise:11.5,glideSpeed:13.5,diveSpeed:19.5,maxSpeed:26,
+  minSpeed:7,sink:1.6,glideSink:0.5,diveSink:10.5,ceiling:58,
+  climbRate:10,pitchDiveRate:11.5,flapLift:5.5,
+  vyMin:-15,vyMax:12.5};
 /* S:{x,y,z,yaw,vy,speed,bank,boost,launched,flapAnim}
    input:{flap 0..1.4 continuous downstroke power (VR, proportional),
           flapImpulse 0..1.2 one flap (phone tap/hold, Space),
@@ -2513,30 +2522,44 @@ function flightStep(S,input,dt){
   if(!S.launched){
     if(flap>0.22||impulse>0){
       S.launched=true;S.speed=Math.max(S.speed,9.5);
-      S.vy=2.6+impulse*1.6+flap*1.2;S.flapAnim=1;
+      S.vy=3.4+impulse*2.2+flap*1.6;S.flapAnim=1;
     }else{S.bank+=(0-S.bank)*Math.min(1,dt*4);return S}
   }
   /* steering: bank into the turn, faster flight turns wider */
-  S.yaw-=steer*1.08*dt*fClamp(S.speed/13,0.55,1.25);
-  S.bank+=(steer*0.78-S.bank)*Math.min(1,dt*5);
-  /* vertical: sink unless gliding; pitch trades height for speed */
+  S.yaw-=steer*1.45*dt*fClamp(S.speed/13,0.55,1.35);
+  S.bank+=(steer*0.78-S.bank)*Math.min(1,dt*6);
+  /* vertical: pitch is a direct climb/dive command, not a nudge.
+     Full pitch-up = ~9.5 m/s climb, full pitch-down ~13 m/s
+     dive, Dive tuck alone ~10.5 m/s drop, and sustained flapping
+     (held FLAP / VR downstrokes) stacks lift on top of pitch.
+     vy snaps to the commanded rate (tau ~0.2s under input) so
+     reversing from climb to dive feels immediate, not floaty. */
   var sink=FLIGHT.sink+(FLIGHT.glideSink-FLIGHT.sink)*glide;
   sink+=(FLIGHT.diveSink-sink)*tuck;
-  if(S.speed<9)sink+=(9-S.speed)*0.55;          /* stall mush */
-  var desiredVy=pitch*5.2-sink*(pitch>0?0.45:1);
-  S.vy+=(desiredVy-S.vy)*Math.min(1,dt*1.7);
-  /* flapping is proportional: a harder downstroke lifts more */
-  S.vy+=flap*11.5*dt+impulse*3.3;
-  S.vy=fClamp(S.vy,-9.5,8);
+  if(S.speed<9&&pitch<=0&&flap<0.2)
+    sink+=(9-S.speed)*0.4;                       /* stall mush */
+  var desiredVy=(pitch>0?pitch*FLIGHT.climbRate
+      -sink*0.25*(1-tuck)
+    :pitch*FLIGHT.pitchDiveRate-sink)
+    +flap*FLIGHT.flapLift*(1-tuck);
+  /* Dive always wins over climb inputs held at the same time */
+  if(tuck>0)desiredVy=Math.min(desiredVy,
+    -FLIGHT.diveSink*tuck+Math.min(0,pitch)*4);
+  var vyRate=(Math.abs(pitch)>0.08||tuck>0.08||flap>0.08)?6.5:2.8;
+  S.vy+=(desiredVy-S.vy)*Math.min(1,dt*vyRate);
+  /* flapping is proportional: a harder downstroke lifts more,
+     and one tap is a real hop upward, not a suggestion */
+  S.vy+=flap*13*dt+impulse*4.4;
+  S.vy=fClamp(S.vy,FLIGHT.vyMin,FLIGHT.vyMax);
   /* speed: glide keeps it, climbing bleeds it, diving builds it */
   var target=FLIGHT.cruise+(FLIGHT.glideSpeed-FLIGHT.cruise)*glide;
   target+=(FLIGHT.diveSpeed-target)*tuck;
-  target-=pitch*2.4;
+  target-=pitch*3.0;
   target+=S.boost;
   S.speed+=(target-S.speed)*Math.min(1,dt*(target>S.speed?0.6:0.38));
   S.speed+=flap*4.6*dt+impulse*1.7;
   S.speed=fClamp(S.speed,FLIGHT.minSpeed,FLIGHT.maxSpeed);
-  S.boost*=Math.exp(-dt*0.5);
+  S.boost*=Math.exp(-dt*0.9);
   if(S.boost<0.02)S.boost=0;
   S.flapAnim=Math.max(flap>0.08?Math.max(S.flapAnim,flap):0,
     S.flapAnim-dt*2.6);
@@ -2567,19 +2590,23 @@ var FLIGHT_LEVELS={
     ringScale:1,cruise:11.5,maxSpeed:26,par:55,wind:0,
     desc:"Open night sky over the pines. Flap to climb, glide to float, dive to drop — 12 golden feathers."},
  2:{name:"Canyon",diff:"Medium",diffCls:"med",theme:"canyon",
-    course:coursePts([[0,20,-32],[-14,26,-59],[-26,18,-86],
-      [-12,32,-113],[8,38,-140],[24,28,-167],[28,17,-194],
-      [12,24,-221],[-8,34,-248],[-24,26,-275],[-18,16,-302],
-      [0,28,-329],[16,36,-356],[6,26,-383]]),
+    /* height steps capped at +9/-9m per ~27m ring spacing:
+       reachable at cruise with pitch or Dive, no perfect play */
+    course:coursePts([[0,20,-32],[-14,26,-59],[-26,19,-86],
+      [-12,28,-113],[8,34,-140],[24,27,-167],[28,18,-194],
+      [12,24,-221],[-8,31,-248],[-24,25,-275],[-18,17,-302],
+      [0,26,-329],[16,33,-356],[6,26,-383]]),
     finish:{x:0,y:24,z:-414},collectR:4.0,ringScale:0.84,
     cruise:13,maxSpeed:28.5,par:68,wind:0,
     desc:"Sunset canyon, rock walls and arches. Tighter rings, bigger climbs and drops, faster air. 14 feathers."},
  3:{name:"Storm Clouds",diff:"Hard",diffCls:"hard",theme:"storm",
-    course:coursePts([[0,21,-30],[-16,30,-55],[-30,19,-80],
-      [-14,38,-105],[10,44,-130],[28,32,-155],[30,18,-180],
-      [12,28,-205],[-12,40,-230],[-28,30,-255],[-20,17,-280],
-      [2,34,-305],[22,42,-330],[26,24,-355],[8,32,-380],
-      [-6,26,-405]]),
+    /* height steps capped at +10/-10m per ~25m ring spacing,
+       even with wind: hard, but every ring is touchable */
+    course:coursePts([[0,21,-30],[-16,29,-55],[-30,20,-80],
+      [-14,30,-105],[10,38,-130],[28,30,-155],[30,20,-180],
+      [12,28,-205],[-12,36,-230],[-28,28,-255],[-20,19,-280],
+      [2,29,-305],[22,37,-330],[26,27,-355],[8,33,-380],
+      [-6,27,-405]]),
     finish:{x:0,y:26,z:-436},collectR:3.55,ringScale:0.74,
     cruise:14.5,maxSpeed:31,par:78,wind:3.4,
     desc:"Rain, lightning and wind gusts shoving you sideways. Tightest rings, fastest flight. 16 feathers."}
@@ -2695,7 +2722,11 @@ function validateFlightRun(run){
   /* distance vs active time: speed is clamped in flightStep
      (min 7, max = cap; endless cap tops out at 34), so the
      average can never leave a wide band around that. Wind and
-     feather boosts are already inside the clamp. */
+     feather boosts are already inside the clamp. The stronger
+     climb/dive (Dec 31) only moves vy, which is clamped to
+     [-15,12.5] and never feeds distance, and diveSpeed 19.5
+     stays under every level cap — so these tolerances still
+     accept every legit run, fast dives included. */
   var travel=isFinite(run.guardDistance)?run.guardDistance:dist;
   if(dur>0.5||travel>30){
     if(travel>dur*(cap+6)+30)bad("distance-too-far");
@@ -6612,8 +6643,14 @@ function flightLevelName(){
 }
 function endlessNextTarget(prev){
   var spacing=clamp(30-flightDist/260,23,30);
-  return{x:clamp(prev.x+(Math.random()-0.5)*38,-34,34),
-    y:clamp(prev.y+(Math.random()-0.5)*23,15,40),
+  /* height/side steps capped to what the climb/dive/turn rates
+     cover in one ring spacing, and the caps shrink as Endless
+     speed ramps up — the ramp (speed, tighter rings, wind) is
+     the difficulty, not rings spawning out of reach */
+  var maxDy=clamp(spacing*0.34-flightDist/2200,5.5,10);
+  var maxDx=spacing*(0.6-Math.min(0.18,flightDist/9000));
+  return{x:clamp(prev.x+(Math.random()*2-1)*maxDx,-32,32),
+    y:clamp(prev.y+(Math.random()*2-1)*maxDy,15,40),
     z:prev.z-spacing,state:"waiting"};
 }
 /* Run tracker for anti-cheat: tallies the run independently of
@@ -6956,24 +6993,31 @@ function updateFlight(dt,t){
       vrPulse(clamp(input.flap*0.3,0.1,0.4),40);
     }
   }else{
-    /* phone/desktop: drag turns the heading, stick/WASD bank + pitch */
+    /* phone/desktop: drag turns the heading and pitches the owl
+       directly (drag up = climb, drag down = dive, held while
+       your finger stays put); stick/WASD bank + pitch the same
+       way, reaching full pitch before the stick hits its edge */
     F.yaw=player.yaw;
-    input.steer=clamp(joyVec.x+
+    input.steer=clamp(joyVec.x*1.1+
       ((keys["d"]||keys["arrowright"])?1:0)-
       ((keys["a"]||keys["arrowleft"])?1:0),-1,1);
-    input.pitch=clamp(-joyVec.y+
+    input.pitch=clamp(-joyVec.y*1.3+
       ((keys["w"]||keys["arrowup"])?1:0)-
       ((keys["s"]||keys["arrowdown"])?1:0)+
-      player.pitch*1.15,-1,1);
-    player.pitch=lerp(player.pitch,0,clamp(dt*0.9,0,1));
+      player.pitch*1.35,-1,1);
+    /* pitch holds while dragging, levels off quickly on release */
+    if(lookId===null)
+      player.pitch=lerp(player.pitch,0,clamp(dt*2.4,0,1));
     input.glide=flightGlideHeld?1:0;
     input.tuck=(flightDiveHeld||sprintOn)?1:0;
-    /* hold FLAP / Space: a steady flap rhythm; tap: one flap */
+    /* hold FLAP / Space: sustained climb (continuous lift, not
+       just taps) with a wingbeat rhythm on top; tap: one flap */
     if(flightFlapHeld||keys[" "]){
+      input.flap=0.85;
       flightFlapTimer-=dt;
       if(flightFlapTimer<=0){
-        flightFlapTimer=0.42;
-        flightFlapImpulse=Math.max(flightFlapImpulse,0.92);
+        flightFlapTimer=0.38;
+        flightFlapImpulse=Math.max(flightFlapImpulse,0.55);
       }
     }else flightFlapTimer=0;
     if(flightFlapImpulse>0){
@@ -7038,8 +7082,10 @@ function updateFlight(dt,t){
   if(flightEndless&&F.launched){
     flightDist+=F.speed*dt;
     flightScore=flightCount*100+Math.floor(flightDist);
-    FLIGHT.cruise=12.5+Math.min(7,flightDist/170);
-    FLIGHT.maxSpeed=27+Math.min(7,flightDist/210);
+    /* ramp tops out where rings are still line-up-able at 23m
+       spacing; wind + tighter rings keep raising the pressure */
+    FLIGHT.cruise=12.5+Math.min(5.5,flightDist/170);
+    FLIGHT.maxSpeed=27+Math.min(5.5,flightDist/210);
     flightCollectR=clamp(4.2-flightDist/2600,3.15,4.2);
     /* keep targets spawning ahead */
     while(flightTargets.length<flightNext+10)
@@ -7102,11 +7148,13 @@ function updateFlight(dt,t){
         }
         flightCount++;flightNext++;runGuard.guardFeathers++;
         /* further you get, faster you fly: cruise climbs with
-           every feather in levels too (endless ramps by distance) */
+           every feather in levels too (endless ramps by distance).
+           Boost is a kick, not a snowball — stacking it at full
+           strength made late rings arrive too fast to line up. */
         if(!flightEndless)FLIGHT.cruise=
           FLIGHT_LEVELS[flightLevel].cruise+
-          Math.min(2.6,flightCount*0.22);
-        F.boost=4.6;F.speed=Math.min(FLIGHT.maxSpeed,F.speed+2.1);
+          Math.min(2.0,flightCount*0.16);
+        F.boost=2.8;F.speed=Math.min(FLIGHT.maxSpeed,F.speed+1.4);
         sfx("flightCollect");vrPulse(0.45,70);
         toast(flightEndless?
           "Feather "+flightCount+" · Score "+flightScore+" — speed boost!":
@@ -7161,7 +7209,7 @@ function updateFlight(dt,t){
     playerLight.intensity=9;
   }else{
     flightPitchVis=lerp(flightPitchVis,
-      clamp(F.vy*0.032+input.pitch*0.16,-0.52,0.52),clamp(dt*4,0,1));
+      clamp(F.vy*0.038+input.pitch*0.18,-0.62,0.62),clamp(dt*6,0,1));
     if(isThirdPerson()){
       /* third-person: whole owl + lagged chase camera; steering,
          flap/glide/dive and every rule above are unchanged */
@@ -7556,7 +7604,12 @@ window.addEventListener("pointermove",function(e){
   var dx=e.clientX-lookLast.x,dy=e.clientY-lookLast.y;
   lookLast={x:e.clientX,y:e.clientY};
   player.yaw-=dx*0.0042;
-  player.pitch=clamp(player.pitch-dy*0.0034,-1.1,1.1);
+  /* in Feather Flight a short drag up/down is a full climb/dive
+     command; in the maze it stays a gentle look */
+  player.pitch=clamp(player.pitch-dy*
+    (gameMode==="flight"?0.0062:0.0034),
+    gameMode==="flight"?-0.85:-1.1,
+    gameMode==="flight"?0.85:1.1);
 });
 window.addEventListener("pointerup",function(e){if(e.pointerId===lookId)lookId=null});
 window.addEventListener("pointercancel",function(e){if(e.pointerId===lookId)lookId=null});
@@ -9145,7 +9198,9 @@ function vrPollInput(dt){
         vrFlightInput.flap=0;vrFlightInput.steer=headSteer;
         vrFlightInput.glide=0;vrFlightInput.tuck=0;
       }
-      vrFlightInput.pitch=clamp(player.pitch*1.15,-1,1);
+      /* look up ~30° = full climb, look down ~30° = full dive;
+         flapping stacks lift on top, tucking drops you fast */
+      vrFlightInput.pitch=clamp(player.pitch*1.9,-1,1);
     }else if(vrMoveMode===0){
       joyVec.x=0;joyVec.y=0;vrSwingLevel=0;
       gorillaActive=!drawing;
