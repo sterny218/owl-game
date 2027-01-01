@@ -25,9 +25,9 @@
   #objective{flex:1;min-width:0}
   #objective .obj{font-weight:700;font-size:15px;line-height:1.25}
   #objective .hall{font-size:12px;color:#cdbf9f;margin-top:2px}
-  #stats{text-align:right;font-variant-numeric:tabular-nums}
+  #stats{text-align:right;font-variant-numeric:tabular-nums;max-width:48vw}
   #timer{font-weight:800;font-size:17px}
-  #bonusLine{font-size:12px;color:#cdbf9f}
+  #bonusLine{font-size:12px;color:#cdbf9f;line-height:1.35}
   #featherBadge{color:#ffd76a;font-weight:800}
   #noiseWrap{position:absolute;top:calc(116px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
     width:min(420px,72vw);text-align:center}
@@ -526,7 +526,8 @@
           <div id="flightLevels"></div>
           <p style="font-size:12.5px;color:#cdbf9f;line-height:1.45;margin:2px 0 10px">
             Finish a level to unlock the next. Beat <b>Storm Clouds</b> and <b>Endless Flight ∞</b> opens —
-            it gets faster, tighter and windier the further you go. Maze Chase levels are on hold for now.</p>
+            it gets faster, tighter and windier the further you go. <b>Miss a ring = game over</b> —
+            one missed ring stops the run, in Levels 1–3 and Endless. Maze Chase levels are on hold for now.</p>
           <button class="game locked" disabled>
             <span><span class="t">Block Jump</span>
             <span class="d" style="display:block">Leap between blocks and wall-jump while something gives chase.</span></span>
@@ -544,7 +545,7 @@
         <div class="card howto">
           <h2>HOW TO PLAY</h2>
           <ul>
-            <li><b>Feather Flight (phone):</b> <b>hold FLAP</b> (or Space) to climb steadily — tap for one flap. <b>Drag up/down</b> to pitch the owl up or down (drag sideways to steer), or push the left stick up/down / use W/S — the owl climbs and dives fast now. Hold <b>Glide</b> to spread your wings and float, hold <b>Dive</b> to tuck and drop fast. Every ring is reachable: pitch toward it early and hold FLAP for the high ones, Dive for the low ones. Tap <b>View</b> (or press <b>V</b> / <b>C</b>) to switch between first-person and third-person — same controls either way; VR stays first-person. Follow the gold arrow and beacon to the next feather — each one boosts your speed. Land in the trees and you restart from the perch. <b>Levels:</b> Moonlit Pines (Easy) → Canyon (Medium, tighter + faster) → Storm Clouds (Hard, rain and wind gusts) → <b>Endless ∞</b>, where speed, tightness and wind keep rising and 3 missed feathers ends the run.</li>
+            <li><b>Feather Flight (phone):</b> <b>hold FLAP</b> (or Space) to climb steadily — tap for one flap. <b>Drag up/down</b> to pitch the owl up or down (drag sideways to steer), or push the left stick up/down / use W/S — the owl climbs and dives fast now. Hold <b>Glide</b> to spread your wings and float, hold <b>Dive</b> to tuck and drop fast. Every ring is reachable: pitch toward it early and hold FLAP for the high ones, Dive for the low ones. Tap <b>View</b> (or press <b>V</b> / <b>C</b>) to switch between first-person and third-person — same controls either way; VR stays first-person. Follow the gold arrow and beacon to the next feather — each one boosts your speed. Land in the trees and you restart from the perch. <b>Levels:</b> Moonlit Pines (Easy) → Canyon (Medium, tighter + faster) → Storm Clouds (Hard, rain and wind gusts) → <b>Endless ∞</b>, where speed, tightness and wind keep rising. <b>Miss a ring = game over:</b> in Levels 1–3 and Endless, one missed ring stops the run right there.</li>
             <li><b>Maze Chase — Move</b> with the left stick, <b>drag</b> the right side to look. Desktop: WASD + mouse drag, Shift sprint, C crouch, E use, F flashlight.</li>
             <li><b>Noise is danger.</b> Walking is quiet and crouch-walking is nearly silent — but sprinting, shouting, and bumping walls spike the meter. <b>Hugging a wall will not save you</b> — if it heard you, it comes right to the wall and grabs you. Quiet behind a curtain is the hiding spot, not a wall.</li>
             <li><b>The Moth Owl is blind.</b> In its big white face, where eyes should be, are deep pitch-black holes — it only follows sound, so if you stay quiet it can pass right by you. Moths flutter around it; hear wings rustle and it is close. Your <b>flashlight</b> is safe — light means nothing to it. Use it in the dark halls.</li>
@@ -2707,7 +2708,10 @@ function validateFlightRun(run){
   if(isFinite(run.ringsTotal)&&run.mode==="endless"&&
      isFinite(run.ringsPassed)&&run.ringsPassed>run.ringsTotal)
     bad("rings-not-spawned");
-  if(run.mode==="endless"&&misses>3)bad("too-many-misses");
+  /* one miss ends every flight run now (Levels 1-3 + Endless),
+     so a legit run — finished or missed-ring — carries at most
+     one miss; a single missed ring is a valid ending */
+  if(misses>1)bad("too-many-misses");
   /* rings are 23m+ apart: nobody passes them instantly */
   if(dur<(feathers+misses)*0.35)bad("rings-too-fast");
   /* score is a formula, not a free number */
@@ -2733,8 +2737,11 @@ function validateFlightRun(run){
     if(dur>3&&travel<dur*4.2-25)bad("distance-too-short");
   }
   if(run.mode==="endless"&&dist>dur*37+30)bad("endless-too-far");
-  /* a level finish means the owl really covered the course */
-  if(run.mode==="level"&&isFinite(run.finishDistance)&&
+  /* a level finish (no misses — one miss ends the run) means the
+     owl really covered the course; a missed-ring run legitimately
+     stops wherever the ring was missed, so it is exempt here and
+     still has to pass every other check above */
+  if(run.mode==="level"&&misses===0&&isFinite(run.finishDistance)&&
      travel<run.finishDistance*0.72)bad("course-not-covered");
   /* sampled speed never beats the cap + boost allowance */
   if(isFinite(run.maxSpeed)&&run.maxSpeed>cap+3.5)bad("speed-cap");
@@ -6162,7 +6169,13 @@ function sniffSound(pan,vol){
 }
 function sfx(name,pan,vol){
   if(!AC)return;vol=vol===undefined?1:vol;
-  if(name==="click"){tone(1900,0.05,"square",0.05*vol,900,pan);tone(2600,0.04,"square",0.03*vol,1200,pan)}
+  if(name==="uiClick"){/* gentle woodblock pop for hub/menu buttons:
+       low triangle + faint harmonic, no harsh square beep */
+    tone(660,0.09,"triangle",0.055*vol,520,pan);
+    tone(1320,0.05,"sine",0.018*vol,990,pan)}
+  else if(name==="missedRing"){tone(392,0.28,"triangle",0.11*vol,262,pan);
+    setTimeout(function(){tone(262,0.34,"sine",0.08*vol,196,pan)},140)}
+  else if(name==="click"){tone(1900,0.05,"square",0.05*vol,900,pan);tone(2600,0.04,"square",0.03*vol,1200,pan)}
   else if(name==="breath"){noiseBurst(0.65,0.24*vol,340,pan);
     setTimeout(function(){noiseBurst(0.55,0.18*vol,240,pan)},320)}
   else if(name==="growl")roarSound(pan,vol*0.5,false);
@@ -6172,7 +6185,7 @@ function sfx(name,pan,vol){
   else if(name==="step")noiseBurst(0.07,0.06*vol,900,pan);
   else if(name==="scrape"){noiseBurst(0.24,0.17*vol,2600,pan);
     tone(3300,0.22,"sawtooth",0.028*vol,1750,pan)}
-  else if(name==="flashClick"){tone(3200,0.03,"square",0.05);setTimeout(function(){tone(2100,0.03,"square",0.04)},45)}
+  else if(name==="flashClick"){tone(880,0.05,"triangle",0.035,620);setTimeout(function(){tone(660,0.05,"triangle",0.028,480)},50)}
   else if(name==="creak")tone(160+Math.random()*80,0.28,"sawtooth",0.045*vol,90,pan);
   else if(name==="bell")tone(2093,0.7,"sine",0.06*vol,null,pan);
   else if(name==="chirp"){tone(2400,0.09,"sine",0.07*vol,3200);setTimeout(function(){tone(2800,0.08,"sine",0.05*vol,3400)},110)}
@@ -6252,6 +6265,7 @@ var state="hub"; /* hub | playing | paused | jumpscare | won | caught */
 var gameMode="maze"; /* maze | flight — which mini-game is loaded */
 /* Feather Flight run state */
 var flightNext=0,flightCount=0,flightMissed=0,flightBest=0,flightNewBest=false;
+var flightMissedGameOver=false; /* last flight run ended on a missed ring */
 var flightFlapHeld=false,flightGlideHeld=false,flightDiveHeld=false;
 var flightFlapImpulse=0,flightFlapTimer=0,flightFlapCd=0,flightHudT=0;
 var flightBoundsT=0,flightPitchVis=0;
@@ -6393,6 +6407,7 @@ function endGame(won){
     "Peak noise <b>"+Math.round(peakNoise*100)+"%</b> &nbsp;·&nbsp; Time heard <b>"+fmtTime(heardTime)+"</b>"+
     (bonusCount===3?"<br><b>Perfect run — every feather, and out.</b>":"");
   $("replayBtn").textContent="Play again";
+  $("hubBtn").textContent="Back to hub";
   $("nextBtn").classList.add("hidden");
   $("endBoard").classList.add("hidden");
   vrHideDrawPanel();vrRefreshMenu();
@@ -6432,6 +6447,7 @@ function finishCaught(){
     "Time <b>"+fmtTime(elapsed)+"</b> &nbsp;·&nbsp; Bonus feathers <b>"+bonusCount+"/3</b><br>"+
     "Peak noise <b>"+Math.round(peakNoise*100)+"%</b> &nbsp;·&nbsp; Time heard <b>"+fmtTime(heardTime)+"</b>";
   $("replayBtn").textContent="Try again — quieter";
+  $("hubBtn").textContent="Back to hub";
   $("nextBtn").classList.add("hidden");
   $("endBoard").classList.add("hidden");
   $("endOverlay").classList.remove("hidden");
@@ -6763,6 +6779,7 @@ function resetFlight(){
   F.yaw=0;F.vy=0;F.speed=0;F.bank=0;F.boost=0;
   F.launched=false;F.flapAnim=0;
   flightNext=0;flightCount=0;flightMissed=0;flightNewBest=false;
+  flightMissedGameOver=false;
   flightScore=0;flightDist=0;flightWindX=0;flightGustCd=0;
   flightLightningT=5+Math.random()*5;flightFlash=0;
   elapsed=0;flightFlapImpulse=0;flightFlapTimer=0;flightPitchVis=0;
@@ -6801,11 +6818,12 @@ function resetFlight(){
   $("hallText").textContent=flightLevelName()+" · "+
     (flightEndless?
       (owlProgress.endless.bestScore>0?
-        "Best score "+owlProgress.endless.bestScore:"3 misses ends the run"):
+        "Best score "+owlProgress.endless.bestScore:"Miss a ring = game over"):
       (flightBest>0?"Best "+fmtTimeT(flightBest):
         FLIGHT_LEVELS[flightLevel].diff+" · chase the gold beacon"));
-  $("bonusText").textContent=flightEndless?"Feathers 0 · Misses 0/3":
-    "Feathers 0/"+flightTargets.length;
+  $("bonusText").textContent=flightEndless?
+    "Feathers 0 · Miss a ring = game over":
+    "Feathers 0/"+flightTargets.length+" · Miss a ring = game over";
   $("featherBadge").textContent="";
   $("timer").textContent="0:00";
 }
@@ -6869,18 +6887,19 @@ function startFlight(level,endless,force){
   $("danger").style.opacity=0;$("scare").style.opacity=0;
   vrOnStartGame();
   toast(flightLevelName()+". "+
-    (flightEndless?"Fly till 3 misses — faster, tighter, windier the further you go.":
+    (flightEndless?"Faster, tighter, windier the further you go.":
      flightLevel===2?"Sunset canyon — tighter rings, bigger climbs.":
      flightLevel===3?"Storm! Rain and wind gusts will shove you — lean into them.":
      (vrActive?"Flap both wings down to launch — spread wide to glide.":
-      "Tap FLAP to launch — drag to steer, hold Glide to float.")),4200);
+      "Tap FLAP to launch — drag to steer, hold Glide to float."))+
+    " Miss a ring = game over.",4600);
 }
 function startCurrentGame(){
   if(gameMode==="flight")startFlight(flightLevel,flightEndless,true);
   else startGame();
 }
 function finishFlight(){
-  state="won";vhsTarget=0;
+  state="won";vhsTarget=0;flightMissedGameOver=false;
   $("controls").classList.add("hidden");
   $("hud").classList.add("hidden");
   sfx("win");vrPulse(0.5,160);
@@ -6923,6 +6942,7 @@ function finishFlight(){
     (lastRunNote?"<br><b>"+lastRunNote+"</b>":"");
   $("endBoard").classList.add("hidden");
   $("replayBtn").textContent="Fly again";
+  $("hubBtn").textContent="Back to hub";
   var nextBtn=$("nextBtn");
   if(n<3&&flightUnlocked(n+1)){
     nextBtn.textContent="Next: "+FLIGHT_LEVELS[n+1].name+" →";
@@ -6937,11 +6957,45 @@ function finishFlight(){
   vrRefreshMenu();
   setTimeout(function(){$("endOverlay").classList.remove("hidden")},450);
 }
-function finishEndless(reason){
-  state="won";vhsTarget=0;
+function finishFlightMissed(){
+  /* One missed ring ends a level run on the spot: no best time,
+     no stars, no unlock — those only come from finishing the
+     whole course. The run is still validated (a missed ring is
+     a legit ending), it just saves no level progress. */
+  state="won";vhsTarget=0;flightMissedGameOver=true;
   $("controls").classList.add("hidden");
   $("hud").classList.add("hidden");
-  sfx("win");vrPulse(0.5,160);
+  sfx("missedRing");vrPulse(0.5,160);
+  var dist=Math.floor(runGuard.guardDistance);
+  flightScore=flightCount*100+dist;
+  var verdict=validateFlightRun(buildRunRecord());
+  lastRunValid=verdict.ok;
+  lastRunNote=verdict.ok?"":"Run didn't validate — nothing saved.";
+  flightNewBest=false;
+  $("endTitle").textContent="Missed a ring";
+  $("endStats").innerHTML=
+    "Game over — "+flightLevelName()+" stops here.<br>"+
+    "Feathers <b>"+flightCount+"/"+flightTargets.length+"</b>"+
+    " &nbsp;·&nbsp; Distance <b>"+dist+"m</b>"+
+    " &nbsp;·&nbsp; Score <b>"+flightScore+"</b><br>"+
+    "Finish every ring to earn stars and unlock what's next."+
+    (lastRunNote?"<br><b>"+lastRunNote+"</b>":"");
+  $("endBoard").classList.add("hidden");
+  $("replayBtn").textContent="Retry";
+  $("hubBtn").textContent="Hub";
+  $("nextBtn").classList.add("hidden");
+  refreshHubLevels();
+  vrRefreshMenu();
+  setTimeout(function(){$("endOverlay").classList.remove("hidden")},450);
+}
+function finishEndless(reason){
+  state="won";vhsTarget=0;
+  flightMissedGameOver=reason==="miss";
+  $("controls").classList.add("hidden");
+  $("hud").classList.add("hidden");
+  /* missed ring: gentle fall, not the win arpeggio; the score
+     below still saves to the Top 5 when the run validates */
+  sfx(flightMissedGameOver?"missedRing":"win");vrPulse(0.5,160);
   var record=buildRunRecord();
   var verdict=validateFlightRun(record);
   lastRunValid=verdict.ok;
@@ -6959,20 +7013,24 @@ function finishEndless(reason){
     newEntry=addBoardEntry(record);
     saveProgress();
   }else lastBoardEntryId=null;
-  $("endTitle").textContent="Endless flight over";
+  $("endTitle").textContent=flightMissedGameOver?
+    "Missed a ring":"Endless flight over";
   $("endStats").innerHTML=
-    (reason==="misses"?"Three feathers slipped past in the dark.":
-     "Down into the trees — the night catches every owl eventually.")+
-    "<br>Score <b>"+flightScore+"</b> &nbsp;·&nbsp; Feathers <b>"+
-    flightCount+"</b> &nbsp;·&nbsp; Distance <b>"+
-    Math.floor(flightDist)+"m</b><br>"+
+    (flightMissedGameOver?
+      "Game over — one missed ring stops the run.":
+      "Down into the trees — the night catches every owl eventually.")+
+    "<br>Feathers <b>"+flightCount+"</b> &nbsp;·&nbsp; Distance <b>"+
+    Math.floor(flightDist)+"m</b> &nbsp;·&nbsp; Score <b>"+
+    flightScore+"</b><br>"+
     "Best score <b>"+rec.bestScore+"</b>"+
     (flightNewBest?" &nbsp;·&nbsp; <b>New best!</b>":"")+
     (newEntry?"<br><b>🏆 Top 5 on this device!</b>":"")+
     (lastRunNote?"<br><b>"+lastRunNote+"</b>":
       "<br>It only gets faster, tighter and windier out there.");
   renderEndBoard(newEntry?newEntry.id:null,!!newEntry);
-  $("replayBtn").textContent="Fly endless again";
+  $("replayBtn").textContent=flightMissedGameOver?
+    "Retry":"Fly endless again";
+  $("hubBtn").textContent=flightMissedGameOver?"Hub":"Back to hub";
   $("nextBtn").classList.add("hidden");
   refreshHubLevels();
   vrRefreshMenu();
@@ -7170,14 +7228,12 @@ function updateFlight(dt,t){
           mring.mat.opacity=0.4;
         }
         flightMissed++;flightNext++;runGuard.guardMisses++;
-        sfx("fabric",0,0.7);
-        if(flightEndless&&flightMissed>=3){
-          finishEndless("misses");return;
-        }
-        toast(flightEndless?
-          "Missed — "+flightMissed+"/3. Two more ends the run.":
-          "Missed that feather — no boost. Next one!",1900);
+        /* Miss a ring = game over — Levels 1-3 and Endless.
+           The run stops right here, on the first miss. */
         updateFlightBeacon();
+        if(flightEndless)finishEndless("miss");
+        else finishFlightMissed();
+        return;
       }
     }else if(!flightEndless){
       var fd=Math.hypot(F.x-flightFinishPt.x,F.y-flightFinishPt.y,
@@ -7251,9 +7307,10 @@ function updateFlight(dt,t){
     var dist=Math.round(Math.hypot(F.x-tgt.x,F.y-tgt.y,F.z-tgt.z));
     $("timer").textContent=fmtTime(elapsed);
     $("bonusText").textContent=flightEndless?
-      "Feathers "+flightCount+" · Misses "+flightMissed+"/3 · Score "+flightScore:
+      "Feathers "+flightCount+" · Score "+flightScore+
+      " · Miss a ring = game over":
       "Feathers "+flightCount+"/"+flightTargets.length+
-      (flightMissed?" · missed "+flightMissed:"");
+      " · Miss a ring = game over";
     $("objText").textContent=!F.launched?
       flightLevelName()+" — tap FLAP to launch":
       (flightNext<flightTargets.length?
@@ -7477,7 +7534,7 @@ function refreshHubLevels(){
        (rec.best>0?"<span class='stars'>"+starsText(n)+"</span> Best "+
          fmtTimeT(rec.best)+" · Feathers "+rec.feathers+"/"+
          L.course.length:
-         L.course.length+" feathers · finish to unlock "+
+         L.course.length+" feathers · Miss a ring = game over · finish to unlock "+
          (n<3?FLIGHT_LEVELS[n+1].name:"Endless ∞")))+
       "</span></span>"+
       "<span class='tag'>"+(locked?"LOCKED":"PLAY")+"</span>";
@@ -7497,7 +7554,7 @@ function refreshHubLevels(){
     "<span class='diff inf'>ENDLESS</span></span>"+
     "<span class='d' style='display:block'>No finish line. "+
     "Faster, tighter rings and stronger wind the further you go — "+
-    "3 missed feathers (or the trees) ends the run.<br>"+
+    "Miss a ring = game over — the trees end it too.<br>"+
     (eLocked?"🔒 Finish Storm Clouds to unlock":
      (eRec.bestScore>0?"Best score "+eRec.bestScore+" · "+
        eRec.bestFeathers+" feathers · "+eRec.bestDist+"m":
@@ -7573,6 +7630,17 @@ $("resumeBtn").addEventListener("click",function(){
 });
 $("restartBtn").addEventListener("click",startCurrentGame);
 $("pauseHubBtn").addEventListener("click",goHub);
+/* soft woodblock pop for hub/menu buttons — delegated so level,
+   swatch and board buttons created later get it too. Gameplay
+   hold/action buttons in #controls keep their own sounds
+   (FLAP/glide/dive/shout, the softened flashlight click);
+   Pause and View are menu toggles, so they pop. */
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("button"):null;
+  if(!b||b.disabled)return;
+  if(b.closest("#controls")&&b.id!=="btnPause"&&b.id!=="btnView")return;
+  initAudio();sfx("uiClick");
+},true);
 
 /* ---------------- Input ---------------- */
 var joy=$("joy"),joyKnob=$("joyKnob"),joyId=null;
@@ -7955,6 +8023,8 @@ function vrDrawMenu(){
   var title=(state==="hub"&&vrShowBoard)?"🏆 Top 5 — this device":
     state==="hub"?"Owl Game":
     state==="paused"?"Paused":
+    (state==="won"&&gameMode==="flight"&&flightMissedGameOver)?
+      "Missed a ring":
     (state==="won"&&gameMode==="flight"&&flightEndless)?
       "Endless flight over":
     (state==="won"&&gameMode==="flight")?
@@ -8008,19 +8078,27 @@ function vrDrawMenu(){
       Math.floor(flightDist)+"m · Best "+
       owlProgress.endless.bestScore+(flightNewBest?" · New best!":"")+
       (lastRunNote?" · "+lastRunNote:"");
-    btns=[["again","Fly endless again"],["hub","Back to hub"]];
+    btns=flightMissedGameOver?
+      [["again","Retry"],["hub","Hub"]]:
+      [["again","Fly endless again"],["hub","Back to hub"]];
   }else if(state==="won"&&gameMode==="flight"){
-    sub=starsText(flightLevel)+" Time "+fmtTimeT(elapsed)+
+    sub=flightMissedGameOver?
+      "Game over · Feathers "+flightCount+"/"+flightTargets.length+
+      " · "+Math.floor(runGuard.guardDistance)+"m · Score "+
+      flightScore+(lastRunNote?" · "+lastRunNote:""):
+      starsText(flightLevel)+" Time "+fmtTimeT(elapsed)+
       " · Feathers "+flightCount+"/"+flightTargets.length+
       (owlProgress.flight[flightLevel].best>0?
         " · Best "+fmtTimeT(owlProgress.flight[flightLevel].best):"")+
       (flightNewBest?" · New best!":"")+
       (lastRunNote?" · "+lastRunNote:"");
-    btns=[["again","Fly again"],
-      flightLevel<3?["next","Next: "+
-        FLIGHT_LEVELS[flightLevel+1].name+" →"]:
-        ["next","Endless Flight ∞ →"],
-      ["hub","Back to hub"]];
+    btns=flightMissedGameOver?
+      [["again","Retry"],["hub","Hub"]]:
+      [["again","Fly again"],
+       flightLevel<3?["next","Next: "+
+         FLIGHT_LEVELS[flightLevel+1].name+" →"]:
+         ["next","Endless Flight ∞ →"],
+       ["hub","Back to hub"]];
   }else{
     sub="Time "+fmtTime(elapsed)+" · Bonus feathers "+bonusCount+"/3"+
       " · Peak noise "+Math.round(peakNoise*100)+"%";
@@ -8057,7 +8135,7 @@ function vrDrawMenu(){
   var lines=boardView?[
     "Public leaderboard coming later · set your name on the 2D screen"]:
     state==="hub"?[
-    "Flight: Pines → Canyon → Storm → Endless ∞ (harder each step)",
+    "Flight: Pines → Canyon → Storm → Endless ∞ · Miss a ring = game over",
     "Flap both wings down · tilt to bank · spread to glide · tuck to dive",
     "Maze: plant your wings and push · B pause · trigger picks"]:
     state==="hubx"?(vrMoveMode===0?[
@@ -8101,7 +8179,7 @@ function vrRefreshMenu(){
   if(show){vrMenuHover=-1;vrDrawMenu();vrMenuPlacePending=true}
 }
 function vrMenuAction(id){
-  vrPulse(0.35,45);
+  vrPulse(0.35,45);sfx("uiClick");
   if(id==="start")startGame();
   else if(id==="flight1")startFlight(1,false);
   else if(id==="flight2")startFlight(2,false);
@@ -8150,7 +8228,7 @@ function vrDrawWrist(){
         "Next feather "+fdist+"m":"Finish arch "+fdist+"m",26,52);
     ctx.font="900 38px system-ui,sans-serif";ctx.fillStyle="#ffd76a";
     ctx.fillText(flightEndless?
-      "Feathers "+flightCount+" · Miss "+flightMissed+"/3":
+      "Feathers "+flightCount+" · Score "+flightScore:
       "Feathers "+flightCount+"/"+flightTargets.length,26,106);
     ctx.font="700 28px system-ui,sans-serif";ctx.fillStyle="#e6d9ba";
     ctx.fillText(fmtTime(elapsed)+" · "+
@@ -8162,7 +8240,7 @@ function vrDrawWrist(){
         Math.abs(Math.round(flightWindX*3.6))+" km/h — lean into it":
       vrFlightInput.glide>0.5?"Gliding — wings spread":
       vrFlightInput.tuck>0.5?"Diving — wings tucked":
-      "Tilt wings to bank · spread to glide",26,196);
+      "Miss a ring = game over",26,196);
     ctx.fillText(flightEndless?
       "Score "+flightScore+" · Best "+
         owlProgress.endless.bestScore+" · "+Math.floor(flightDist)+"m":
